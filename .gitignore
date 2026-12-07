@@ -6,3 +6,6 @@ dist
 backend/.env
 __pycache__/
 .venv/
+
+# project notes: kept on this computer only, not on GitHub
+docs/
