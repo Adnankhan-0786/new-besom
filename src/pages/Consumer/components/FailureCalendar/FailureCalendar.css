@@ -1,0 +1,29 @@
+.fc { position: relative; }
+.fc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; max-width: 380px; margin: 0 auto; }
+.fc-head { padding-bottom: 2px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--axis-ink); text-transform: uppercase; }
+
+/* each day: a small raised tile, coloured by how many failures it had */
+.fc-day {
+  position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 9px; outline: 0;
+  font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink);
+  background: var(--bg); box-shadow: 0 3px 0 var(--edge), inset 0 1px 0 rgb(255 255 255 / .55);
+  transition: transform .15s, box-shadow .15s;
+  animation: fc-in .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 8ms);
+}
+@keyframes fc-in { from { opacity: 0; transform: scale(.6); } }
+.fc-day small { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: 8.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; opacity: .75; }
+.fc-day:hover, .fc-day:focus-visible { transform: translateY(-2px); box-shadow: 0 5px 0 var(--edge), 0 10px 16px -8px var(--edge), 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--edge); z-index: 1; }
+
+.fc-day.l0 { --bg: color-mix(in srgb, var(--ok) 13%, #fff); --edge: color-mix(in srgb, var(--ok) 35%, #fff); color: var(--good-ink); }
+.fc-day.l1 { --bg: color-mix(in srgb, var(--fail) 22%, #fff); --edge: color-mix(in srgb, var(--fail) 40%, #fff); }
+.fc-day.l2 { --bg: color-mix(in srgb, var(--fail) 45%, #fff); --edge: color-mix(in srgb, var(--fail) 62%, #fff); }
+.fc-day.l3 { --bg: color-mix(in srgb, var(--fail) 72%, #fff); --edge: color-mix(in srgb, var(--fail) 85%, #000); color: #fff; }
+.fc-day.l4 { --bg: var(--fail); --edge: color-mix(in srgb, var(--fail) 65%, #000); color: #fff; }
+
+.fc-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; max-width: 380px; margin: 16px auto 0; font-size: 12px; color: var(--soft); }
+.fc-key span { display: inline-flex; align-items: center; gap: 6px; }
+.fc-key .fc-day { width: 14px; height: 14px; border-radius: 4px; animation: none; box-shadow: 0 2px 0 var(--edge); }
+.fc-scale { gap: 3px !important; }
+/* the button sits at the bottom of the card, level with the Daily records button beside it */
+.fc-more { align-self: center; margin-top: auto; }
+.fc-key { margin-bottom: 12px; }

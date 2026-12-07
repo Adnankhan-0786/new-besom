@@ -1,0 +1,72 @@
+/* Glass panel in the login page colours. */
+.sidebar {
+  position: fixed; z-index: 40; color: var(--ink); left: 12px; top: 12px; bottom: 12px; width: var(--side-w);
+  display: flex; flex-direction: column; padding: 18px 14px 14px; border-radius: 22px; overflow: hidden;
+  /* the sign in page's blue, with a glass sheen on top */
+  background: linear-gradient(160deg, rgb(255 255 255 / .14), transparent 34%), radial-gradient(120% 60% at 0% 0%, #1f4f7c, transparent 70%), linear-gradient(180deg, var(--bg-1), var(--bg-2) 60%, #081626);
+  border: 1px solid var(--edge);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 24px 50px -24px rgb(11 32 52 / .55), inset 0 1px 0 rgb(255 255 255 / .12);
+  transform: translateX(calc(-100% - 24px)); transition: transform .42s cubic-bezier(.2,.8,.2,1), visibility 0s .42s; visibility: hidden;
+}
+.sidebar.open { transform: none; visibility: visible; transition: transform .42s cubic-bezier(.2,.8,.2,1); }
+
+.side-brand { display: flex; align-items: center; gap: 11px; padding: 0 2px 18px; border-bottom: 1px solid var(--card-edge); }
+.side-mark { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; font-weight: 700; font-size: 18px; background: linear-gradient(140deg, #3d9bf0, var(--btn)); box-shadow: 0 6px 18px -6px #1f7ac4; }
+.side-name { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.side-full { font-size: 12px; color: var(--soft); }
+.side-close { margin-left: auto; }
+
+.icon-btn { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--soft); transition: background .2s, color .2s; }
+.icon-btn:hover { background: rgb(255 255 255 / .08); color: var(--ink); }
+
+.side-group { margin: 18px 10px 8px; font-size: 11.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--axis-ink); }
+.side-nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.side-nav a {
+  position: relative; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 12px;
+  color: var(--soft); text-decoration: none; font-weight: 550; transition: background .2s, color .2s;
+}
+.side-nav a:hover { background: rgb(255 255 255 / .07); color: var(--ink); }
+.side-nav a.active { color: var(--ink); background: linear-gradient(90deg, rgb(51 140 237 / .38), rgb(51 140 237 / .1)); box-shadow: inset 0 0 0 1px rgb(124 196 255 / .28); }
+.side-nav a.active::before { content: ''; position: absolute; left: -14px; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--focus); }
+
+.side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--card-edge); display: grid; gap: 10px; }
+.side-user { display: flex; align-items: center; gap: 10px; padding: 4px; }
+.avatar { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font-weight: 700; background: rgb(124 196 255 / .18); color: var(--focus); }
+.side-user-name { font-weight: 600; font-size: 14px; }
+.side-user-role { font-size: 12px; color: var(--soft); }
+.side-logout { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 11px; border: 1px solid var(--card-edge); background: var(--field); color: var(--soft); font-weight: 600; font-size: 14px; }
+.side-logout:hover { color: var(--ink); border-color: var(--focus); }
+
+.lite .sidebar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg-2); }
+
+/* each page's icon on its own coloured tile, raised; it lifts on hover and glows when its page is open */
+.side-ic {
+  flex-shrink: 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000));
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 55%, #000), inset 0 1px 0 rgb(255 255 255 / .35);
+  transition: transform .2s, box-shadow .2s;
+}
+.side-ic svg { width: 17px; height: 17px; }
+.side-nav a:hover .side-ic { transform: translateY(-1px) scale(1.06); }
+.side-nav a.active .side-ic { box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 55%, #000), 0 0 14px 1px color-mix(in srgb, var(--c) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .35); }
+
+/* the picture above the user's name (SidebarTowers.jsx): faint white, like a background image.
+   It takes the empty space and hides when the menu is short. */
+.side-towers { margin-top: auto; padding: 10px 0 0; pointer-events: none; min-height: 0; flex: 0 1 auto; display: flex; align-items: flex-end; opacity: .3; }
+.side-towers + .side-foot { margin-top: 0; }
+.side-towers svg { display: block; width: 100%; height: auto; max-height: min(230px, 30vh); overflow: visible; }
+.sv-lattice { fill: none; stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sv-line { fill: none; stroke: #fff; stroke-width: .8; opacity: .7; vector-effect: non-scaling-stroke; }
+.sv-fill { fill: #fff; }
+.sv-fill.far { opacity: .35; }
+.sv-hill { opacity: .5; }
+.sv-fill.tower { opacity: .75; }
+.sv-block { opacity: .8; }
+.sv-win { fill: #fff3c4; opacity: .9; animation: sv-twinkle 4s calc(var(--i) * .45s) ease-in-out infinite; }
+@keyframes sv-twinkle { 50% { opacity: .35; } }
+.v2 .sv-line { opacity: .55; }
+.sv-node { fill: #fff; animation: sv-twinkle 3.2s calc(var(--i) * .3s) ease-in-out infinite; }
+.sv-hub { fill: none; stroke: #fff; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.sv-fill.bolt { fill: #ffe27a; }
+@media (max-height: 640px) { .side-towers { display: none; } }

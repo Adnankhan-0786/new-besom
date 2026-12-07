@@ -1,0 +1,26 @@
+@import './tokens.css';
+
+@font-face { font-family: Hanken; src: url(/fonts/hanken-grotesk.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+* { box-sizing: border-box; }
+html { background: var(--bg-3); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 400 16px/1.45 Hanken, 'Segoe UI', system-ui, sans-serif; }
+p, h1, h2 { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+h1:focus { outline: 0; }
+
+/* Set in index.html on weak devices and slow networks: no web font, no motion, no blur. */
+.lite body { font-family: 'Segoe UI', system-ui, sans-serif; }
+.lite *, .lite *::before, .lite *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* while the dashboard file loads */
+.boot { min-height: 100vh; background: radial-gradient(110vw 90vh at 30% 0%, var(--bg-1), var(--bg-2) 55%, var(--bg-3)); }
+.page-loading { color: var(--soft); padding: 20px 0; }
+
+/* Page heading: breadcrumb, title and a note on the right. Used by every signed-in page. */
+.page-head { margin-bottom: 18px; }
+.page-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.page-title { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+.page-date { font-size: 14px; color: var(--soft); }

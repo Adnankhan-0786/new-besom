@@ -1,0 +1,11 @@
+/* Same blue as the top bar. */
+.footer {
+  display: grid; justify-items: center; gap: 6px; margin: 28px 0 12px; padding: 12px 16px 10px; border-radius: 18px; text-align: center;
+  background: linear-gradient(90deg, var(--bg-2), var(--bg-1) 55%, var(--shade-2)); border: 1px solid var(--edge);
+  box-shadow: 0 14px 30px -18px rgb(11 32 52 / .6);
+}
+/* thin white outline keeps the dark parts of the logos visible on blue */
+.footer img { display: block; height: 40px; width: auto; max-width: 100%; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.footer img[hidden] { display: none; }
+.footer p { font-size: 12.5px; color: #c3d3e0; }
+@media (max-width: 600px) { .footer img { height: 30px; } }

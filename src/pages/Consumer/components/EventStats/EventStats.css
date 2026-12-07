@@ -1,0 +1,33 @@
+/* Raised tiles: a coloured edge on top, a thick slab under the face and 3D numbers. */
+.es { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.es-tile { position: relative; min-width: 0; animation: es-in .7s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 70ms); }
+@keyframes es-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+.es-face {
+  position: relative; height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px; border-radius: 16px;
+  background: linear-gradient(160deg, #fff 40%, color-mix(in srgb, var(--c) 9%, #fff)); border: 1px solid color-mix(in srgb, var(--c) 26%, #e3e8f0);
+}
+.es-face { box-shadow: 0 6px 0 -1px color-mix(in srgb, var(--c) 32%, #cfd8e4), 0 20px 30px -18px color-mix(in srgb, var(--c) 60%, transparent); }
+.es-face::before { content: ''; position: absolute; left: 16px; right: 16px; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--c); }
+.es-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.es-ic {
+  width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 60%, #fff), var(--c));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 70%, #000), 0 10px 16px -8px var(--c);
+}
+.es-ic svg { width: 19px; height: 19px; }
+.es-label { min-width: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--soft); line-height: 1.25; }
+
+/* numbers stand out of the tile: a stack of darker copies under the face colour */
+.es-value {
+  font-size: clamp(25px, 2.1vw, 32px); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--ink);
+  text-shadow:
+    0 1px 0 color-mix(in srgb, var(--c) 35%, #fff), 0 2px 0 color-mix(in srgb, var(--c) 50%, #fff),
+    0 3px 0 color-mix(in srgb, var(--c) 65%, #fff), 0 4px 0 color-mix(in srgb, var(--c) 80%, #fff),
+    0 8px 12px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.es-note { margin-top: auto; font-size: 12.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 1280px) { .es { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .es { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .es-face { padding: 14px 12px 12px; } }
+.es-of { margin-left: 2px; font-size: .55em; font-weight: 700; color: var(--soft); text-shadow: none; }

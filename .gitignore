@@ -1,0 +1,8 @@
+node_modules
+dist
+.ssr
+
+# backend
+backend/.env
+__pycache__/
+.venv/

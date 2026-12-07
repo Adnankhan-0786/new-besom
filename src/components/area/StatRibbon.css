@@ -1,0 +1,35 @@
+/* a row of cards; each card wears its own colour: a gradient border, a soft wash in the corner,
+   and a raised edge underneath (the same 3D edge as the search form) */
+.sr { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 0; padding: 0 0 4px; }
+.sr-cell {
+  position: relative; display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 18px 20px; border-radius: 16px;
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--c) 13%, transparent), transparent 62%) padding-box,
+    linear-gradient(180deg, #fff 40%, color-mix(in srgb, var(--c) 5%, #fff)) padding-box,
+    linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 22%, #fff) 50%, color-mix(in srgb, var(--c) 60%, #fff)) border-box;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 28%, #fff), 0 16px 26px -18px color-mix(in srgb, var(--c) 70%, transparent);
+  transition: transform .2s ease, box-shadow .2s ease;
+  animation: sr-in .7s calc(120ms + var(--i) * 80ms) cubic-bezier(.2,.8,.2,1) backwards;
+}
+.sr-cell:hover { transform: translateY(-2px); box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 32%, #fff), 0 20px 30px -18px color-mix(in srgb, var(--c) 80%, transparent); }
+@keyframes sr-in { from { opacity: 0; transform: translateY(12px); } }
+.sr-ic {
+  flex-shrink: 0; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 60%, #fff), var(--c));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 70%, #000), 0 12px 18px -10px var(--c), inset 0 1px 0 rgb(255 255 255 / .4);
+}
+.sr-ic svg { width: 21px; height: 21px; }
+.sr-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sr-label { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
+.sr-value { display: flex; align-items: baseline; gap: 5px; font-size: clamp(24px, 2.1vw, 30px); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sr-value small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
+.sr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12.5px; color: var(--soft); }
+.sr-note { min-width: 0; }
+
+/* change since the day before: arrow and words, colour only as support */
+.sr-chg { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-style: normal; font-size: 12px; font-weight: 700; white-space: nowrap; color: #46586e; background: #eef2f7; }
+.sr-chg.up-bad { color: #b42318; background: #fdecea; }
+.sr-chg.down-good { color: #0b7a43; background: #e6f6ed; }
+.sr-chg.up, .sr-chg.down { color: #1d58b8; background: #e8f0fd; }
+

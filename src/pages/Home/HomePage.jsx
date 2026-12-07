@@ -1,0 +1,49 @@
+import { useEffect, useState } from 'react'
+import { getHomeKpis, getHomeCharts } from '@/api/dashboard.js'
+import { APP_NAME } from '@/config/app.js'
+import Breadcrumb from '@/components/Breadcrumb/Breadcrumb.jsx'
+import NetworkFountain from './components/NetworkFountain/NetworkFountain.jsx'
+import HomeCharts from './components/HomeCharts/HomeCharts.jsx'
+import './HomePage.css'
+
+// Home page: headline figures (network fountain) and the four overview charts.
+
+// Headline figures (from the KPI list) in the shape the fountain needs.
+function kpiData(kpis, network) {
+  const k = Object.fromEntries(kpis.map((x) => [x.id, x]))
+  return {
+    counts: { discom: k.discom.value, zones: k.zone.value, circles: k.circle.value, sections: k.section.value },
+    network,
+    people: { consumers: k.consumers.value, active: k.active.value, sample: k.consumers.sample },
+  }
+}
+
+export default function HomePage() {
+  const [kpis, setKpis] = useState(null)
+  const [charts, setCharts] = useState(null)
+  const [discomLevel, setDiscomLevel] = useState('sections')
+  const [zoneLevel, setZoneLevel] = useState('sections')
+
+  useEffect(() => {
+    getHomeKpis().then(setKpis)
+    getHomeCharts().then(setCharts)
+  }, [])
+
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+  return (
+    <div className="home">
+      <div className="page-head">
+        <Breadcrumb items={[{ label: APP_NAME, href: '#/home' }, { label: 'Home' }]} />
+        <div className="page-title-row">
+          <h1 className="page-title">Home</h1>
+          <p className="page-date">{today}</p>
+        </div>
+      </div>
+
+      {kpis && charts && <NetworkFountain {...kpiData(kpis, charts.network)} />}
+
+      {charts && <HomeCharts charts={charts} discomLevel={discomLevel} setDiscomLevel={setDiscomLevel} zoneLevel={zoneLevel} setZoneLevel={setZoneLevel} />}
+    </div>
+  )
+}

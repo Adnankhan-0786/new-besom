@@ -1,0 +1,4 @@
+fastapi
+uvicorn
+# 26.1.0: newer builds were blocked by Windows Application Control on this PC (DLL load failed)
+oracledb==26.1.0

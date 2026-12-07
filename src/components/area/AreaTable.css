@@ -1,0 +1,24 @@
+.at-find { display: flex; align-items: center; gap: 8px; max-width: 360px; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--card-edge); background: var(--field); color: var(--soft); transition: border-color .15s, box-shadow .15s; }
+.at-find:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 15%, transparent); background: #fff; }
+.at-find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 13.5px; }
+.at-table th button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.at-table th.num button { flex-direction: row-reverse; }
+.at-table th i { font-style: normal; opacity: .45; font-size: 11px; }
+.at-table th[aria-sort='ascending'] i, .at-table th[aria-sort='descending'] i { opacity: 1; color: var(--focus); }
+.at-table td, .at-table th { white-space: nowrap; }
+.at-table tbody tr { transition: background .15s; }
+.at-table tbody tr:hover { background: color-mix(in srgb, var(--focus) 5%, #fff); }
+/* the circle's colour as a small mark before the row */
+.at-table tbody td:first-child { box-shadow: inset 3px 0 0 var(--c); padding-left: 14px; }
+.at-table td.num { font-variant-numeric: tabular-nums; }
+.at-empty { text-align: center; color: var(--soft); padding: 22px 0 !important; box-shadow: none !important; }
+.at-more { align-self: center; margin-top: auto; }
+.chart-card:has(> .at-more) > .table-wrap { margin-bottom: 12px; }
+
+/* cells shared by the area pages */
+.at-sub { font-weight: 650; color: var(--ink); }
+.at-bar { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; min-width: 110px; }
+.at-bar i { height: 7px; border-radius: 4px; background: var(--c); }
+.at-bar b { min-width: 3ch; font-weight: 650; }
+.at-chg { font-size: 12.5px; font-weight: 700; }
+.at-chg.up-bad { color: #b42318; } .at-chg.down-good { color: #0b7a43; } .at-chg.same { color: var(--soft); } .at-chg.up, .at-chg.down { color: #1d58b8; }

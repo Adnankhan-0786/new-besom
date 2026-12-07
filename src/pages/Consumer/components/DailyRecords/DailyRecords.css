@@ -1,0 +1,25 @@
+.dr-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.dr-filter button {
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 6px 0 12px; border-radius: 999px;
+  border: 1px solid var(--card-edge); background: #fff; color: var(--soft); font-size: 12.5px; font-weight: 650;
+}
+.dr-filter button.gap { --tone: var(--fail); }
+.dr-filter button span { min-width: 22px; padding: 1px 6px; border-radius: 999px; background: var(--field); font-size: 11.5px; text-align: center; }
+.dr-filter button:hover { color: var(--ink); border-color: var(--tone, var(--focus)); }
+.dr-filter button[aria-pressed='true'] { color: var(--ink); border-color: var(--tone, var(--focus)); background: color-mix(in srgb, var(--tone, var(--focus)) 10%, #fff); box-shadow: inset 0 0 0 1px var(--tone, var(--focus)); }
+
+.dr-table td, .dr-table th { white-space: nowrap; }
+.dr-table tbody tr { transition: background .15s; }
+.dr-table tbody tr:hover { background: color-mix(in srgb, var(--focus) 5%, #fff); }
+/* a day with fewer restorations than failures: thin red mark on the left */
+.dr-table tr.short td:first-child { box-shadow: inset 3px 0 0 var(--fail); }
+.dr-date { font-weight: 650; }
+.dr-meter { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--soft); }
+.dr-num { position: relative; display: flex; align-items: center; gap: 8px; min-width: 92px; }
+.dr-num i { height: 8px; min-width: 2px; max-width: 56px; border-radius: 4px; flex: 0 0 auto; }
+.dr-num.fail i { background: linear-gradient(90deg, color-mix(in srgb, var(--fail) 55%, #fff), var(--fail)); }
+.dr-num.ok i { background: linear-gradient(90deg, color-mix(in srgb, var(--ok) 55%, #fff), var(--ok)); }
+.dr-num b { font-variant-numeric: tabular-nums; }
+.dr-empty { text-align: center; color: var(--soft); padding: 22px 0; }
+.dr-more { align-self: center; margin-top: auto; }
+.chart-card:has(> .dr-more) > .table-wrap { margin-bottom: 12px; }

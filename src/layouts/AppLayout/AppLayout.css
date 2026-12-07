@@ -1,0 +1,12 @@
+.shell { position: relative; min-height: 100vh; min-height: 100svh; background: var(--page); color: var(--ink); }
+.main { position: relative; display: flex; flex-direction: column; min-height: 100vh; padding: 0 20px 0 calc(var(--side-w) + 32px); transition: padding .42s cubic-bezier(.2,.8,.2,1); }
+.menu-closed .main { padding-left: 20px; }
+.content { position: relative; flex: 1; display: flex; flex-direction: column; width: 100%; padding-top: 26px; max-width: 1600px; margin: 0 auto; }
+.scrim { display: none; }
+
+@media (max-width: 900px) {
+  .main, .menu-closed .main { padding: 0 12px; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgb(15 30 51 / .45); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .menu-open .scrim { opacity: 1; pointer-events: auto; }
+  .content { padding-top: 20px; }
+}

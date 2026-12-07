@@ -1,0 +1,42 @@
+/* the chart fills the card's height; the y labels sit in the left gutter */
+.de { position: relative; flex: 1; display: flex; flex-direction: column; --pad: 34px; --gap: 4px; }
+.de-plot { position: relative; flex: 1; min-height: 190px; margin: 10px 0 0 var(--pad); }
+.de.values .de-plot { margin-top: 22px; } /* room for the counts above the tallest column */
+
+.de-grid span { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--grid); }
+.de-grid span.base { border-top: 1px solid var(--axis-line); }
+.de-grid b { position: absolute; right: calc(100% + 10px); top: 0; transform: translateY(-50%); font-size: 11px; font-weight: 500; line-height: 1; color: var(--axis-ink); font-variant-numeric: tabular-nums; }
+
+/* one column slot per day; the axis below uses the same slots, so each date sits under its pair */
+.de-days, .de-axis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: var(--gap); }
+.de-days { position: absolute; inset: 0; }
+.de-day { position: relative; display: flex; align-items: flex-end; justify-content: center; outline: 0; border-radius: 6px 6px 0 0; transition: background .15s; }
+.de-day:hover, .de-day:focus-visible { background: color-mix(in srgb, var(--focus, #2f74e8) 7%, transparent); }
+.de-pair { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 72%; max-width: 40px; height: 100%; }
+.de-pair i {
+  position: relative; flex: 1; min-width: 2px; border-radius: 4px 4px 0 0;
+  animation: de-rise .7s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 15ms); transform-origin: bottom;
+}
+.de-fail { background: linear-gradient(180deg, color-mix(in srgb, var(--fail) 70%, #fff), var(--fail)); }
+.de-ok { background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 70%, #fff), var(--ok)); }
+.de-pair em { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 600; line-height: 1; color: var(--soft); font-variant-numeric: tabular-nums; }
+/* a day with no events: a small grey mark on the baseline so the day still shows */
+.de-day.none .de-pair::after { content: ''; width: 60%; height: 3px; border-radius: 2px; background: var(--grid); align-self: flex-end; }
+.de-day.none .de-pair i { display: none; }
+@keyframes de-rise { from { transform: scaleY(0); } }
+
+.de-axis { margin: 8px 0 0 var(--pad); }
+.de-axis span { display: flex; justify-content: center; min-width: 0; overflow: visible; }
+.de-axis b { white-space: nowrap; font-size: 11px; font-weight: 500; color: var(--axis-ink); }
+
+/* many days (long periods): columns side by side with no gaps, so the pattern reads clearly */
+.de:not(.values) { --gap: 1px; }
+.de:not(.values) .de-pair { width: 100%; max-width: none; gap: 0; }
+.de:not(.values) .de-pair i { border-radius: 2px 2px 0 0; min-width: 1px; }
+.de:not(.values) .de-day.none .de-pair::after { width: 80%; height: 2px; }
+
+/* Daily / Weekly switch */
+.de-view { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--field, #eef3f9); box-shadow: inset 0 1px 2px rgb(16 40 80 / .08); }
+.de-view button { height: 28px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--soft); font-size: 12.5px; font-weight: 600; transition: background .15s, color .15s; }
+.de-view button:hover { color: var(--ink); }
+.de-view button[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgb(16 40 80 / .15); }

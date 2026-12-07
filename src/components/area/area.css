@@ -1,0 +1,36 @@
+/* Result area of the Demand and Load pages. The page fills the screen, so before a search the panel reaches the footer. */
+.area-page { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.area-page > .page-head { margin-bottom: 0; }
+.ar { display: flex; flex-direction: column; gap: 16px; transition: opacity .2s; }
+.ar.busy { opacity: .5; pointer-events: none; }
+.ar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ar-grid > .wide { grid-column: span 2; }
+.ar-grid > .full { grid-column: 1 / -1; }
+@media (max-width: 1180px) { .ar-grid { grid-template-columns: minmax(0, 1fr); } .ar-grid > .wide, .ar-grid > .full { grid-column: auto; } }
+
+/* a strip above the results: which area and date, sample tag */
+.ar-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 13.5px; color: var(--soft); }
+.ar-scope b { color: var(--ink); font-weight: 650; }
+.ar-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: #fff; border: 1px solid var(--card-edge); box-shadow: 0 1px 2px rgb(16 40 80 / .05); }
+.ar-pill svg { width: 15px; height: 15px; color: var(--focus); }
+.ar-pill i { font-style: normal; opacity: .5; }
+.ar-tag { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #8a5300; background: #fff4dc; border: 1px solid #f6d79a; }
+
+/* the result rises in after Analyse, block after block */
+.ar-anchor { scroll-margin-top: 16px; height: 0; margin-top: -16px; }
+.ar > *, .ar-grid > * { animation: ar-open .7s cubic-bezier(.2,.8,.2,1) backwards; }
+.ar > .ar-grid { animation: none; }
+.ar > :nth-child(2) { animation-delay: 60ms; }
+.ar-grid > :nth-child(1) { animation-delay: 260ms; }
+.ar-grid > :nth-child(2) { animation-delay: 340ms; }
+.ar-grid > :nth-child(3) { animation-delay: 420ms; }
+.ar-grid > :nth-child(4) { animation-delay: 500ms; }
+.ar-grid > :nth-child(5) { animation-delay: 580ms; }
+@keyframes ar-open { from { opacity: 0; transform: perspective(1200px) translateY(34px) rotateX(-10deg); transform-origin: top; } }
+
+.ar-wait { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 40px 0; color: var(--soft); font-weight: 600; }
+.ar-wait i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--card-edge); border-top-color: var(--danger); animation: ar-spin .8s linear infinite; }
+@keyframes ar-spin { to { transform: rotate(360deg); } }
+.ar-notice { padding: 26px 20px; text-align: center; font-size: 15px; border-left: 4px solid var(--tone, var(--fail)); animation: ar-open .5s cubic-bezier(.2,.8,.2,1) backwards; }
+.ar-notice.good { --tone: var(--ok); }
+.ar-notice span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--soft); }

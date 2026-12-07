@@ -1,0 +1,30 @@
+:root {
+  --ink: #fff; --soft: #c3d3e0; --focus: #7cc4ff;
+  --bg-1: #15395a; --bg-2: #0b2034; --bg-3: #06101b;     /* page, centre to edge */
+  --shade-1: #24496b99; --shade-2: #5983a5;              /* soft shade behind the logo */
+  --glass: rgb(12 36 60 / .72); --edge: rgb(170 210 245 / .3);
+  --field: rgb(3 14 26 / .5); --line: rgb(190 215 240 / .5);
+  --plate: rgb(8 24 40 / .78); --plate-ink: #fff;
+  --btn: #1f7ac4; --btn-ink: #fff;
+  --bad: #ffc9c2; --bad-bg: rgb(190 40 30 / .28);
+
+  /* dashboard */
+  --surface: rgb(14 37 58 / .82); --surface-solid: #0f2639; --card-edge: rgb(170 210 245 / .16);
+  --grid: rgb(170 210 245 / .09); --axis-line: rgb(170 210 245 / .35); --axis-ink: #93abc2;
+  --tip-bg: #0a1c2d;
+  --side-w: 256px; --head-h: 64px;
+  --danger: #d92d2d; --danger-deep: #a3161b;            /* the red Analyse button */
+}
+
+/* Signed-in pages are light. The sidebar and top bar keep the sign in page's dark blue. */
+.shell {
+  --ink: #0f1e33; --soft: #52627a; --focus: #1d64e0;
+  --surface: #fff; --surface-solid: #fff; --card-edge: #e3e8f0;
+  --grid: #edf1f6; --axis-line: #c5cfdc; --axis-ink: #6b7a90; --tip-bg: #fff;
+  --field: #f2f5f9; --line: #cdd6e2; --btn: #1d64e0; --btn-ink: #fff;
+  --good-ink: #0b7a3e; --page: #f4f6fb; --shadow: 0 1px 2px rgb(15 30 51 / .05), 0 8px 24px -12px rgb(15 30 51 / .14);
+}
+.sidebar, .topbar {
+  --ink: #fff; --soft: #c3d3e0; --focus: #7cc4ff; --card-edge: rgb(170 210 245 / .16);
+  --field: rgb(3 14 26 / .5); --axis-ink: #93abc2;
+}

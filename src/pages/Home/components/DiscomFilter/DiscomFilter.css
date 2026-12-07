@@ -1,0 +1,11 @@
+/* clickable DISCOM chips; each chip's colour is also the legend */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--card-edge); background: #fff; color: var(--soft); font-size: 12.5px; font-weight: 650;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--tone); }
+.chip:hover { border-color: var(--tone, var(--focus)); color: var(--ink); }
+.chip[aria-pressed='true'] { color: var(--ink); border-color: var(--tone, var(--focus)); background: color-mix(in srgb, var(--tone, var(--focus)) 12%, #fff); box-shadow: 0 0 0 1px var(--tone, var(--focus)) inset; }
+.chip:not([style])[aria-pressed='true'] { background: var(--focus); color: #fff; box-shadow: none; }

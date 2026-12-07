@@ -1,0 +1,38 @@
+/* Fills the screen, so before a search the panel reaches down to the footer. */
+.consumer { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.consumer > .page-head { margin-bottom: 0; }
+
+.cr { display: flex; flex-direction: column; gap: 18px; transition: opacity .2s; }
+.cr.busy { opacity: .5; pointer-events: none; }
+.cr-wait { padding: 40px 0; text-align: center; color: var(--soft); font-weight: 600; }
+.cr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.cr-grid > .wide { grid-column: span 2; }
+.cr-grid > .full { grid-column: 1 / -1; }
+.cr-note { padding: 12px 18px; font-size: 13.5px; font-weight: 600; color: #8a5300; border-left: 4px solid var(--warn); }
+@media (max-width: 1180px) { .cr-grid { grid-template-columns: minmax(0, 1fr); } .cr-grid > .wide, .cr-grid > .full { grid-column: auto; } }
+
+
+/* The result opens after Analyse: each block rises in, one after another. */
+.cr-anchor { scroll-margin-top: 16px; height: 0; margin-top: -16px; }
+.cr > *, .cr-grid > *, .es > * { animation: cr-open .7s cubic-bezier(.2,.8,.2,1) backwards; }
+.cr > :nth-child(1) { animation-delay: 0ms; }
+.cr > :nth-child(2) > :nth-child(1) { animation-delay: 120ms; }
+.cr > :nth-child(2) > :nth-child(2) { animation-delay: 170ms; }
+.cr > :nth-child(2) > :nth-child(3) { animation-delay: 220ms; }
+.cr > :nth-child(2) > :nth-child(4) { animation-delay: 270ms; }
+.cr > :nth-child(2) > :nth-child(5) { animation-delay: 320ms; }
+.cr > :nth-child(2) > :nth-child(6) { animation-delay: 370ms; }
+.cr-grid > :nth-child(1) { animation-delay: 420ms; }
+.cr-grid > :nth-child(2) { animation-delay: 500ms; }
+.cr-grid > :nth-child(3) { animation-delay: 580ms; }
+.cr-grid > :nth-child(4) { animation-delay: 660ms; }
+.cr > .es, .cr > .cr-grid { animation: none; }
+.cr > .cp { animation: cr-open .7s cubic-bezier(.2,.8,.2,1) backwards, cp-turn 12s linear infinite; }
+@keyframes cr-open { from { opacity: 0; transform: perspective(1200px) translateY(34px) rotateX(-10deg); transform-origin: top; } }
+
+.cr-wait { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.cr-wait i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--card-edge); border-top-color: var(--danger); animation: cr-spin .8s linear infinite; }
+@keyframes cr-spin { to { transform: rotate(360deg); } }
+
+.cr-missing { padding: 26px 20px; text-align: center; font-size: 15px; border-left: 4px solid var(--fail); animation: cr-open .5s cubic-bezier(.2,.8,.2,1) backwards; }
+.cr-missing span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--soft); }
