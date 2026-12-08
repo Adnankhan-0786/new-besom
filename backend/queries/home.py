@@ -35,6 +35,29 @@ DISCOM_ZONE = """
 """
 
 
+# ---------- monthly growth: meters installed, from the installation date in the consumer master table ----------
+# Datvis lists INSTALLATION_DATE for KR_CONSUMER_MTR_MASTER. The table's date columns are read first and the first
+# of these names it has is used, so the query runs even if the column is named a little differently.
+# Only names from this list ever go into the SQL.
+INSTALL_DATE_NAMES = ["INSTALLATION_DATE", "INSTALL_DATE", "METER_INSTALL_DATE", "INSTALLED_DATE", "INST_DATE", "METER_INSTALLATION_DATE"]
+
+MASTER_DATE_COLUMNS = """
+    SELECT COLUMN_NAME FROM ALL_TAB_COLUMNS
+    WHERE TABLE_NAME = 'KR_CONSUMER_MTR_MASTER' AND (DATA_TYPE = 'DATE' OR DATA_TYPE LIKE 'TIMESTAMP%')
+"""
+
+# Meters (each once) installed before :start, and in each month from :start on. {col} is a name from INSTALL_DATE_NAMES.
+INSTALLED_BEFORE = """
+    SELECT COUNT(DISTINCT METER_SERIALNO) AS METERS FROM KR_CONSUMER_MTR_MASTER WHERE {col} < :start_month
+"""
+INSTALLED_BY_MONTH = """
+    SELECT TRUNC({col}, 'MM') AS MONTH, COUNT(DISTINCT METER_SERIALNO) AS METERS
+    FROM KR_CONSUMER_MTR_MASTER
+    WHERE {col} >= :start_month AND {col} < ADD_MONTHS(TRUNC(SYSDATE, 'MM'), 1)
+    GROUP BY TRUNC({col}, 'MM')
+"""
+
+
 # Meters that sent at least one load profile row on any day of a run of days (each meter once).
 METERS_SEEN = """
     SELECT /*+ PARALLEL*/ COUNT(DISTINCT LP.METERNO) METERS

@@ -19,7 +19,8 @@ def _load_env_file() -> None:
 
 
 def _number(name: str, default: int) -> int:
-    return int(os.environ.get(name, default))
+    value = os.environ.get(name, "").strip()
+    return int(value) if value else default  # left empty in .env: the default
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class Settings:
     query_timeout_seconds: int  # a query running longer than this is stopped
     max_event_rows: int         # safety limit on events read for one search
     max_period_days: int        # longest period one search may ask for
+    meter_target: int           # smart meters to be installed in all (Home: Meter installation); 0 = not set
     cors_origins: list
 
 
@@ -50,5 +52,6 @@ def get_settings() -> Settings:
         query_timeout_seconds=_number("QUERY_TIMEOUT_SECONDS", 180),
         max_event_rows=_number("MAX_EVENT_ROWS", 50000),
         max_period_days=_number("MAX_PERIOD_DAYS", 366),
+        meter_target=_number("METER_TARGET", 0),
         cors_origins=[o.strip() for o in origins.split(",") if o.strip()],
     )

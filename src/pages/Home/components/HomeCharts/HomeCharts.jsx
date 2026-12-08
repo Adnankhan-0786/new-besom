@@ -11,14 +11,13 @@ import './HomeCharts.css'
 
 const month = (d) => d.toLocaleDateString('en-IN', { month: 'short' })
 const monthYear = (d) => d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
-const lakh = (v) => `${v.toFixed(1)} L`
+// meter counts: in lakh from 1 lakh up, otherwise the plain number
+const meters = (v) => (Math.abs(v) >= 1e5 ? `${(v / 1e5).toFixed(1)} L` : formatNumber(v))
+const pct = (v) => (v == null ? '—' : `${v.toFixed(1)}%`)
 
 // The four chart cards of the Home page.
 export default function HomeCharts({ charts, discomLevel, setDiscomLevel, zoneLevel, setZoneLevel }) {
-  const { growth, network, zones, installation: inst } = charts
-  const last = growth[growth.length - 1]
-  const first = growth[0]
-  const avgGrowth = growth.slice(1).reduce((t, g) => t + g.growth, 0) / (growth.length - 1)
+  const { growth, growthNote, network, zones, installation: inst } = charts
 
   // Zone chart filter: null = all DISCOMs. Also set by clicking a DISCOM in the donut list.
   const [pick, setPick] = useState(null)
@@ -66,32 +65,77 @@ export default function HomeCharts({ charts, discomLevel, setDiscomLevel, zoneLe
             format={formatNumber} slim={!pick} />
         </ChartCard>
 
-        <ChartCard className="wide trend-card" icon="trend" title="Monthly growth trend" subtitle="Smart meters installed, total at month end (lakh)"
-          badge={`▲ ${avgGrowth.toFixed(1)}% avg / month`}
-          table={{ columns: ['Month', 'Total (lakh)', 'Added (lakh)', 'Growth'], rows: growth.map((g) => [monthYear(g.date), g.value.toFixed(1), g.added ?? '—', g.growth == null ? '—' : formatPercent(g.growth)]) }}>
-          <dl className="stat-row">
-            <div className="stat"><dt>Installed till date</dt><dd>{lakh(last.value)}</dd></div>
-            <div className="stat"><dt>Added in {month(last.date)}</dt><dd>{lakh(last.added)}<small>+{last.growth.toFixed(1)}%</small></dd></div>
-            <div className="stat"><dt>Average monthly growth</dt><dd>{avgGrowth.toFixed(1)}%</dd></div>
-          </dl>
-          <LineChart data={growth} color={ACCENT} label="Total installed" height={240} step={2} markers area
-            format={(v) => (v % 1 ? v.toFixed(1) : String(v))} formatX={month}
-            moreRows={(d) => d.added == null ? [] : [{ value: `+${d.added.toFixed(1)} L`, label: 'added' }, { value: `+${d.growth.toFixed(1)}%`, label: 'growth' }]} />
-          <p className="chart-foot">Grew from {lakh(first.value)} in {monthYear(first.date)} to {lakh(last.value)} in {monthYear(last.date)}.</p>
-        </ChartCard>
-
-        <ChartCard title="Meter installation" subtitle={`Smart meters against the target of ${lakh(inst.target)}`}
-          table={{ columns: ['Status', 'Meters (lakh)', 'Share of target'], rows: inst.parts.map((p) => [p.label, p.value.toFixed(1), formatPercent((p.value / inst.target) * 100)]) }}>
-          <DonutChart total={inst.target} parts={inst.parts.map((p) => ({ ...p, color: STATUS_COLORS[p.key] }))}
-            format={(v) => `${lakh(v)} · ${((v / inst.target) * 100).toFixed(1)}%`} formatCenter={lakh}
-            centerValue={formatPercent((inst.parts[0].value / inst.target) * 100)} centerLabel="installed"
-            tipRows={(p) => [
-              { color: p.color, value: lakh(p.value), label: 'meters' },
-              { value: formatPercent((p.value / inst.target) * 100), label: 'of target' },
-            ]} />
-        </ChartCard>
+        <GrowthCard growth={growth} note={growthNote} />
+        <InstallCard inst={inst} />
 
       </div>
     </>
+  )
+}
+
+// a round gap between the axis lines (1, 2 or 5 times a power of ten) giving about five lines over the range
+function niceStep(range) {
+  const raw = Math.max(range, 1) / 5
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  return [1, 2, 5, 10].map((k) => k * mag).find((v) => v >= raw)
+}
+
+// Smart meters installed, total at each month end, from the installation date in the database.
+function GrowthCard({ growth, note }) {
+  if (!growth) {
+    return (
+      <ChartCard className="wide trend-card" icon="trend" title="Monthly growth trend" subtitle="Smart meters installed, total at month end">
+        <p className="chart-empty">{note || 'No installation dates in the database for the last 12 months.'}</p>
+      </ChartCard>
+    )
+  }
+  const last = growth.at(-1), first = growth[0]
+  const rates = growth.map((g) => g.growth).filter((v) => v != null)
+  const avgGrowth = rates.length ? rates.reduce((t, v) => t + v, 0) / rates.length : null
+  const step = niceStep(last.value - first.value)
+  return (
+    <ChartCard className="wide trend-card" icon="trend" title="Monthly growth trend" subtitle="Smart meters installed, total at month end"
+      badge={avgGrowth == null ? undefined : `▲ ${avgGrowth.toFixed(1)}% avg / month`}
+      table={{ columns: ['Month', 'Total installed', 'Added', 'Growth'], rows: growth.map((g) => [monthYear(g.date), formatNumber(g.value), g.added == null ? '—' : formatNumber(g.added), pct(g.growth)]) }}>
+      <dl className="stat-row">
+        <div className="stat"><dt>Installed till date</dt><dd>{meters(last.value)}</dd></div>
+        <div className="stat"><dt>Added in {month(last.date)}</dt><dd>{meters(last.added ?? 0)}{last.growth != null && <small>+{last.growth.toFixed(1)}%</small>}</dd></div>
+        <div className="stat"><dt>Average monthly growth</dt><dd>{pct(avgGrowth)}</dd></div>
+      </dl>
+      <LineChart data={growth} color={ACCENT} label="Total installed" height={240} step={step} markers area
+        format={meters} formatX={month}
+        moreRows={(d) => d.added == null ? [] : [{ value: `+${meters(d.added)}`, label: 'added' }, { value: d.growth == null ? '—' : `+${d.growth.toFixed(1)}%`, label: 'growth' }]} />
+      <p className="chart-foot">Grew from {meters(first.value)} in {monthYear(first.date)} to {meters(last.value)} in {monthYear(last.date)}.</p>
+    </ChartCard>
+  )
+}
+
+// All meters in the consumer master table against the target (METER_TARGET in backend/.env, not in the database).
+function InstallCard({ inst }) {
+  const { installed, target } = inst
+  if (!target) {
+    return (
+      <ChartCard title="Meter installation" subtitle="Smart meters in the consumer master table">
+        <p className="chart-big">{formatNumber(installed)}<small>meters installed</small></p>
+        <p className="chart-empty">The installation target is not in the database. Set METER_TARGET in backend/.env to compare against it.</p>
+      </ChartCard>
+    )
+  }
+  const parts = [
+    { key: 'good', label: 'Installed', value: Math.min(installed, target) },
+    { key: 'muted', label: 'Yet to install', value: Math.max(target - installed, 0) },
+  ]
+  const of = (v) => formatPercent((v / target) * 100)
+  return (
+    <ChartCard title="Meter installation" subtitle={`Smart meters against the target of ${meters(target)}`}
+      table={{ columns: ['Status', 'Meters', 'Share of target'], rows: parts.map((p) => [p.label, formatNumber(p.value), of(p.value)]) }}>
+      <DonutChart total={target} parts={parts.map((p) => ({ ...p, color: STATUS_COLORS[p.key] }))}
+        format={(v) => `${meters(v)} · ${of(v)}`} formatCenter={meters}
+        centerValue={of(installed)} centerLabel="installed"
+        tipRows={(p) => [
+          { color: p.color, value: formatNumber(p.value), label: 'meters' },
+          { value: of(p.value), label: 'of target' },
+        ]} />
+    </ChartCard>
   )
 }

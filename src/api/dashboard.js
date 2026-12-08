@@ -1,7 +1,7 @@
 // Home page data.
 // DISCOM, Zone, Circle, Section, total consumers and meters come from the database, with the Datvis queries
 // (backend/queries/home.py, table KR_ACT_ADMIN_HIR): GET /api/home/network
-// Monthly growth and meter installation below are still fixed figures (sample: true).
+// Monthly growth and meter installation: GET /api/home/growth (installation date in KR_CONSUMER_MTR_MASTER).
 import { call } from '@/api/area.js'
 import { DISCOM_COLORS } from '@/config/chartColors.js'
 
@@ -48,37 +48,34 @@ export async function getHomeKpis() {
   ]
 }
 
+// Monthly growth: smart meters installed per month, from the installation date in KR_CONSUMER_MTR_MASTER
+// (GET /api/home/growth). Meter installation: all meters in that table against METER_TARGET from backend/.env.
+// If the growth request fails, the other charts still show and these two say why.
 export async function getHomeCharts() {
-  const { network: net, zones } = await getNetwork()
+  const [{ network: net, zones, totals }, g] = await Promise.all([
+    getNetwork(),
+    call('/api/home/growth').catch((e) => ({ error: e.message })),
+  ])
+  const growth = g.months?.length ? monthlySeries(g.months) : null
   return {
-    sample: true, // the growth and installation figures only
     network: net,
     zones,
-    // Smart meters installed till the end of each month, in lakh. Last 12 months.
-    growth: monthlySeries([12.4, 13.1, 13.9, 14.6, 15.6, 16.5, 17.3, 18.4, 19.6, 20.5, 21.7, 22.9]),
-    // Smart meter installation against the target, in lakh. Installed matches the growth trend's latest total.
-    installation: {
-      target: 30,
-      parts: [
-        { key: 'good', label: 'Installed', value: 22.9 },
-        { key: 'warning', label: 'In progress', value: 3.4 },
-        { key: 'muted', label: 'Yet to start', value: 3.7 },
-      ],
-    },
+    growth,
+    growthNote: g.error || (g.column === null ? 'The consumer master table has no installation date column, so the monthly growth cannot be worked out.' : null),
+    installation: { installed: totals.meters, target: g.target ?? null },
   }
 }
 
-// Attaches month dates (ending this month) and month-on-month growth to a list of totals.
-function monthlySeries(totals) {
-  const now = new Date()
-  return totals.map((total, i) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - (totals.length - 1 - i), 1)
-    const prev = totals[i - 1]
+// [{ month: 'YYYY-MM', added, total }] -> [{ date, value, added, growth }], value = meters installed till month end
+function monthlySeries(months) {
+  return months.map((m, i) => {
+    const [y, mo] = m.month.split('-').map(Number)
+    const prev = months[i - 1]?.total
     return {
-      date,
-      value: total,
-      added: prev == null ? null : Math.round((total - prev) * 10) / 10,
-      growth: prev == null ? null : ((total - prev) / prev) * 100,
+      date: new Date(y, mo - 1, 1),
+      value: m.total,
+      added: i ? m.added : null,
+      growth: i && prev ? (m.added / prev) * 100 : null,
     }
   })
 }

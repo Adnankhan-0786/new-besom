@@ -1,5 +1,6 @@
 """Home page:
 GET /api/home/network     Datvis KPI counts (KR_ACT_ADMIN_HIR), consumers and meters, DISCOM / zone rows
+GET /api/home/growth      smart meters installed per month (installation date), last 12 months, and the target
 GET /api/home/reporting   meters that sent a load profile, per day, and in all, for the last few days (default 14 up to yesterday)
 GET /api/home/active      active members: consumers whose meter sent a load profile on one day (default yesterday)
 """
@@ -17,6 +18,14 @@ router = APIRouter(prefix="/api/home", tags=["home"])
 def network():
     try:
         return home_service.network()
+    except DatabaseError as e:
+        raise HTTPException(503, str(e)) from e
+
+
+@router.get("/growth")
+def growth():
+    try:
+        return home_service.growth()
     except DatabaseError as e:
         raise HTTPException(503, str(e)) from e
 

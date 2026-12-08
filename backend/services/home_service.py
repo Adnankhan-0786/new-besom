@@ -2,6 +2,7 @@
 from datetime import date, datetime, timedelta
 
 from .. import db
+from ..config import get_settings
 from ..cache import cached
 from ..queries import home as sql
 
@@ -37,6 +38,40 @@ def network() -> dict:
         }
 
     return cached(("home_network",), compute, ttl=NETWORK_TTL)
+
+
+def _install_column() -> str | None:
+    have = {r["COLUMN_NAME"] for r in db.fetch_all(sql.MASTER_DATE_COLUMNS, {})}
+    return next((c for c in sql.INSTALL_DATE_NAMES if c in have), None)
+
+
+def growth(months: int = 12) -> dict:
+    """Smart meters installed, total at the end of each of the last `months` months (oldest first), from the
+    installation date in KR_CONSUMER_MTR_MASTER; and the target from METER_TARGET in backend/.env.
+    column is None when the table has no installation date: then there are no months."""
+    def compute():
+        today = date.today()
+        y, m = divmod(today.year * 12 + today.month - 1 - (months - 1), 12)
+        start = date(y, m + 1, 1)
+        target = get_settings().meter_target or None
+        col = _install_column()
+        if not col:
+            return {"column": None, "months": [], "target": target}
+        params = {"start_month": datetime(start.year, start.month, 1)}
+        total = int((db.fetch_all(sql.INSTALLED_BEFORE.format(col=col), params) or [{}])[0].get("METERS") or 0)
+        added = {}
+        for r in db.fetch_all(sql.INSTALLED_BY_MONTH.format(col=col), params):
+            d = r["MONTH"].date() if isinstance(r["MONTH"], datetime) else r["MONTH"]
+            added[(d.year, d.month)] = int(r["METERS"] or 0)
+        out = []
+        for i in range(months):
+            yy, mm = divmod(start.year * 12 + start.month - 1 + i, 12)
+            n = added.get((yy, mm + 1), 0)
+            total += n
+            out.append({"month": f"{yy}-{mm + 1:02d}", "added": n, "total": total})
+        return {"column": col, "months": out, "target": target}
+
+    return cached(("home_growth", date.today(), months), compute, ttl=NETWORK_TTL)
 
 
 def reporting(last_day: date, days: int) -> dict:

@@ -23,3 +23,8 @@
 .pick-summary dt { font-size: 12px; color: var(--soft); }
 .pick-summary dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .pick-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* growth / installation without data: a plain note in place of the chart */
+.chart-empty { margin: 12px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--surface-2, #f4f7fb); color: var(--ink-2, #4a5d73); font-size: 13.5px; line-height: 1.5; }
+.chart-big { margin: 18px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -.02em; color: var(--ink, #10243b); display: flex; align-items: baseline; gap: 8px; }
+.chart-big small { font-size: 13px; font-weight: 600; color: var(--ink-2, #4a5d73); }
