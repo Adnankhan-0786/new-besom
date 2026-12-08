@@ -171,7 +171,8 @@ const smooth = (p) => p.map(([x, y], i) => {
 
 // Demand, from the database: meters over contract demand in all circles, on the 7 latest days with readings.
 // The scale leaves room below the lowest day (one and a half times the spread), so a small change looks small
-// and a big one big. Every day's count is written; the dashed line is the average and days above it are warm.
+// and a big one big. Only the highest and the latest day are written (each day's figure is on hover);
+// the dashed line is the average and days above it are warm.
 function DemandTrend({ data }) {
   const vals = data.days.map((d) => d.total)
   const avg = vals.reduce((t, v) => t + v, 0) / vals.length
@@ -183,6 +184,7 @@ function DemandTrend({ data }) {
   const pts = vals.map((v, i) => [18 + i * step, Math.round(y(v) * 10) / 10])
   const line = smooth(pts)
   const last = data.days.at(-1)
+  const peak = vals.indexOf(max)
   const ya = y(avg)
   return (
     <svg className="as-art data" viewBox="0 0 432 128" role="img" aria-label={`Meters over contract demand, ${vals.length} days up to ${dayLong(last.date)}: ${vals.map(formatNumber).join(', ')}. Average ${formatNumber(Math.round(avg))}.`}>
@@ -196,8 +198,8 @@ function DemandTrend({ data }) {
       {pts.map(([px, py], i) => (
         <g key={data.days[i].date} className="as-art-pt" style={{ '--i': i }}>
           <circle cx={px} cy={py} r={i === pts.length - 1 ? 4.5 : 3.5} className={vals[i] > avg ? 'hot' : ''}><title>{`${dayLong(data.days[i].date)}: ${formatNumber(vals[i])} meters`}</title></circle>
-          <text x={px} y={py - 8} textAnchor="middle" className={`as-art-num ${vals[i] > avg ? 'hot' : ''}`}>{formatNumber(vals[i])}</text>
-          <text x={px} y="122" textAnchor="middle" className={`as-art-day ${i === pts.length - 1 ? 'now' : ''}`}>{dayShort(data.days[i].date)}</text>
+          {(i === pts.length - 1 || i === peak) && <text x={px} y={py - 8} textAnchor={i === pts.length - 1 ? 'end' : 'middle'} dx={i === pts.length - 1 ? 6 : 0} className={`as-art-num ${vals[i] > avg ? 'hot' : ''}`}>{formatNumber(vals[i])}</text>}
+          {(i === 0 || i === pts.length - 1) && <text x={px} y="122" textAnchor={i ? 'end' : 'start'} dx={i ? 6 : -6} className={`as-art-day ${i ? 'now' : ''}`}>{dayShort(data.days[i].date)}</text>}
         </g>
       ))}
     </svg>
@@ -205,7 +207,7 @@ function DemandTrend({ data }) {
 }
 
 // Load, from the database: consumption per consumer in each circle on the latest day with readings,
-// highest first. Each bar has its figure; the dashed line is the average over all circles; circles above it are
+// highest first. The highest and the lowest bar have their figure (every bar's on hover); the dashed line is the average over all circles; circles above it are
 // in the warm colour. The highest and the lowest circle are named.
 function LoadByCircle({ data }) {
   const list = data.circles
@@ -225,7 +227,7 @@ function LoadByCircle({ data }) {
           <rect x={i * slot + (slot - w) / 2} y={104 - h(c.avg)} width={w} height={h(c.avg)} rx="4" className={`as-art-bar ${c.avg > data.avg ? 'hi' : ''}`} style={{ '--i': i }}>
             <title>{`${c.name}: ${formatUse(c.avg)} per consumer · ${formatNumber(c.meters)} consumers`}</title>
           </rect>
-          {slot >= 30 && <text x={i * slot + slot / 2} y={104 - h(c.avg) - 5} textAnchor="middle" className={`as-art-num ${c.avg > data.avg ? 'hot' : ''}`}>{formatUse(c.avg)}</text>}
+          {(i === 0 || i === list.length - 1) && <text x={cx(i)} y={104 - h(c.avg) - 5} textAnchor="middle" className={`as-art-num ${c.avg > data.avg ? 'hot' : ''}`}>{formatUse(c.avg)}</text>}
         </g>
       ))}
       <path d={`M0 ${ya}H432`} className="as-art-avg" />
