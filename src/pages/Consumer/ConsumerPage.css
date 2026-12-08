@@ -2,7 +2,7 @@
 .consumer { flex: 1; display: flex; flex-direction: column; gap: 16px; }
 .consumer > .page-head { margin-bottom: 0; }
 
-.cr { display: flex; flex-direction: column; gap: 18px; transition: opacity .2s; }
+.cr { display: flex; flex-direction: column; gap: 18px; transition: opacity .2s;  min-height: calc(100vh - 16px); /* at least one screen tall, so the search box can scroll fully out of view */ }
 .cr.busy { opacity: .5; pointer-events: none; }
 .cr-wait { padding: 40px 0; text-align: center; color: var(--soft); font-weight: 600; }
 .cr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }

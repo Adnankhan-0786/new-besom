@@ -1,7 +1,7 @@
 /* Result area of the Demand and Load pages. The page fills the screen, so before a search the panel reaches the footer. */
 .area-page { flex: 1; display: flex; flex-direction: column; gap: 16px; }
 .area-page > .page-head { margin-bottom: 0; }
-.ar { display: flex; flex-direction: column; gap: 16px; transition: opacity .2s; }
+.ar { display: flex; flex-direction: column; gap: 16px; transition: opacity .2s;  min-height: calc(100vh - 16px); /* at least one screen tall, so the search box can scroll fully out of view */ }
 .ar.busy { opacity: .5; pointer-events: none; }
 .ar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .ar-grid > .wide { grid-column: span 2; }

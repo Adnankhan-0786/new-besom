@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { scrollToResult } from '@/utils/scrollToResult.js'
 import { getDemandAnalysis, getHierarchy } from '@/api/area.js'
 import { APP_NAME } from '@/config/app.js'
 import { DEMAND_COLORS, STATUS_COLORS } from '@/config/chartColors.js'
@@ -45,8 +46,7 @@ export default function DemandPage() {
     }
     if (id !== latest.current) return
     setData(result); setNotice(problem); setRun(id); setBusy(false)
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite')
-    requestAnimationFrame(() => resultBox.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })) // the result fills the screen; the slim search bar stays just above it
+    scrollToResult(resultBox) // the result fills the screen; the whole search box goes up out of view
   }
 
   const colors = { '--fail': STATUS_COLORS.critical, '--ok': STATUS_COLORS.good, '--warn': STATUS_COLORS.warning }
@@ -58,7 +58,7 @@ export default function DemandPage() {
 
       <AreaSearch id="demand-title" art="demand" kicker="Daily demand analysis" title="Daily Demand Analysis"
         lead="Monitor load violations and contract demand exceedance."
-        artData={artData} hierarchy={hierarchy} busy={busy} onAnalyse={analyse} compact={!!data} />
+        artData={artData} hierarchy={hierarchy} busy={busy} onAnalyse={analyse} />
 
       <div ref={resultBox} className="ar-anchor" />
       {!data && busy && <p className="ar-wait" role="status"><i aria-hidden="true" />Reading meter demand…</p>}

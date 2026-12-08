@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { scrollToResult } from '@/utils/scrollToResult.js'
 import { getConsumerAnalysis } from '@/api/consumer.js'
 import { APP_NAME } from '@/config/app.js'
 import { STATUS_COLORS } from '@/config/chartColors.js'
@@ -44,8 +45,7 @@ export default function ConsumerPage() {
     setBusy(false)
     if (!result) return
     // bring the result into view as it opens
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite')
-    requestAnimationFrame(() => resultBox.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })) // the result fills the screen; the slim search bar stays just above it
+    scrollToResult(resultBox) // the result fills the screen; the whole search box goes up out of view
   }
 
   const colors = { '--fail': STATUS_COLORS.critical, '--ok': STATUS_COLORS.good, '--warn': STATUS_COLORS.warning }
@@ -55,7 +55,7 @@ export default function ConsumerPage() {
         <Breadcrumb items={[{ label: APP_NAME, href: '#/home' }, { label: 'Consumer' }]} />
       </div>
 
-      <ConsumerSearch busy={busy} onAnalyse={analyse} compact={!!data} network={network} />
+      <ConsumerSearch busy={busy} onAnalyse={analyse} network={network} />
 
       <div ref={resultBox} className="cr-anchor" />
       {!data && busy && <p className="cr-wait" role="status"><i aria-hidden="true" />Reading meter events…</p>}

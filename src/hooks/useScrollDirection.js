@@ -11,7 +11,11 @@ export function useHideOnScroll(offset = 72) {
       ticking = true
       requestAnimationFrame(() => {
         const y = window.scrollY
-        if (Math.abs(y - last) > 6) {
+        // scrollToResult holds the header in place while it scrolls to the result
+        if (Date.now() < Number(document.documentElement.dataset.holdHeader || 0)) {
+          setHidden(false)
+          last = y
+        } else if (Math.abs(y - last) > 6) {
           setHidden(y > last && y > offset)
           last = y
         }
