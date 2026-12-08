@@ -27,6 +27,7 @@ class Settings:
     oracle_user: str
     oracle_password: str
     oracle_dsn: str             # host:port/service_name
+    oracle_client_dir: str      # Oracle Instant Client folder: set only for old databases thin mode cannot reach
     pool_min: int
     pool_max: int
     query_timeout_seconds: int  # a query running longer than this is stopped
@@ -43,6 +44,7 @@ def get_settings() -> Settings:
         oracle_user=os.environ.get("ORACLE_USER", ""),
         oracle_password=os.environ.get("ORACLE_PASSWORD", ""),
         oracle_dsn=os.environ.get("ORACLE_DSN", ""),
+        oracle_client_dir=os.environ.get("ORACLE_CLIENT_DIR", ""),
         pool_min=_number("POOL_MIN", 1),
         pool_max=_number("POOL_MAX", 5),
         query_timeout_seconds=_number("QUERY_TIMEOUT_SECONDS", 180),

@@ -1,6 +1,8 @@
 const nf = new Intl.NumberFormat('en-IN')
 
 export const formatNumber = (n) => (n == null ? '—' : nf.format(n))
+// Use per consumer: small values keep one decimal (4.6, not 5; 0.4, not 0), big ones are whole numbers.
+export const formatUse = (n) => (n == null || !Number.isFinite(n) ? '—' : Math.abs(n) < 100 ? nf.format(Math.round(n * 10) / 10) : nf.format(Math.round(n)))
 export const formatPercent = (n, digits = 1) => (n == null ? '—' : `${n.toFixed(digits)}%`)
 
 // Date in Indian style: "7 Dec 2026"

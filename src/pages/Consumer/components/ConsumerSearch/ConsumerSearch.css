@@ -13,7 +13,7 @@
   background:
     linear-gradient(#fff, #fff) padding-box,
     linear-gradient(120deg, #9cc4ff, #c9b8ff 35%, #ffd0d0 60%, #a9e8d6) border-box;
-  box-shadow: 0 1px 0 #fff inset, 0 2px 4px rgb(16 40 80 / .04), 0 28px 60px -30px rgb(30 70 140 / .35);
+  box-shadow: 0 1px 0 #fff inset, 0 2px 4px rgb(16 40 80 / .04);
 }
 /* soft colour light that drifts slowly behind everything */
 .cs::before {
@@ -95,13 +95,13 @@
 /* inputs: white slabs with a soft 3D edge, and a gradient ring on focus */
 .cs-input, .cs-dates label {
   background: linear-gradient(#fff, #f7f9fc); border: 1px solid #d9e2ee; color: #0f2338;
-  box-shadow: 0 2px 0 #e3eaf4, 0 6px 14px -10px rgb(30 70 140 / .35);
+  box-shadow: none;
 }
 .cs-input { display: flex; align-items: center; gap: 10px; height: var(--field-h); padding: 0 14px; border-radius: 12px; transition: border-color .2s, box-shadow .2s, transform .2s; }
 .cs-input:focus-within {
   border-color: transparent; transform: translateY(-1px);
   background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #2f74e8, #8b5cf6) border-box;
-  box-shadow: 0 2px 0 #dbe6fb, 0 0 0 4px rgb(47 116 232 / .12), 0 10px 22px -12px rgb(47 116 232 / .55);
+  box-shadow: 0 0 0 4px rgb(47 116 232 / .12);
 }
 .cs-input svg { flex-shrink: 0; opacity: .75; color: #2f74e8; }
 .cs-input input {

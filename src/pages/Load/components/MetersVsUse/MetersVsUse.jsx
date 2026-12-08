@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ChartCard from '@/components/charts/ChartCard.jsx'
 import { LOAD_CHART } from '@/config/chartColors.js'
-import { formatNumber, formatPercent } from '@/utils/format.js'
+import { formatNumber, formatPercent, formatUse } from '@/utils/format.js'
 import './MetersVsUse.css'
 
 // Butterfly chart, read in one look: for each area its share of the consumers (CNT, left) and its share of the
@@ -29,14 +29,14 @@ export default function MetersVsUse({ groups, level, className = '' }) {
 
   const row = (r, i) => (
     <div key={r.name} className={`mv-row ${r.diff >= 0.5 ? 'up' : 'down'}`} tabIndex={0} style={{ '--i': i }}
-      title={`${r.name}\n${formatNumber(r.meters)} consumers (${formatPercent(r.ms)} of all)\nUsed ${formatPercent(r.cs)} of the consumption\n${formatNumber(Math.round(r.per))} per consumer, ${pc(r.diff)} ${r.diff >= 0 ? 'more' : 'less'} than the average`}
+      title={`${r.name}\n${formatNumber(r.meters)} consumers (${formatPercent(r.ms)} of all)\nUsed ${formatPercent(r.cs)} of the consumption\n${formatUse(r.per)} per consumer, ${pc(r.diff)} ${r.diff >= 0 ? 'more' : 'less'} than the average`}
       aria-label={`${r.name}: ${formatPercent(r.ms)} of the consumers, ${formatPercent(r.cs)} of the consumption, ${pc(r.diff)} ${r.diff >= 0 ? 'more' : 'less'} per consumer than the average`}>
       <span className="mv-name"><i style={{ background: r.color }} /><span>{r.name}</span></span>
       <span className="mv-side l"><b>{formatPercent(r.ms)}</b><i style={{ width: `${(r.ms / top) * 82}%` }} /></span>
       <span className="mv-side r"><i style={{ width: `${(r.cs / top) * 82}%` }} /><b>{formatPercent(r.cs)}</b></span>
       <span className="mv-end">
-        <em>{r.diff >= 0 ? '▲' : '▼'} {pc(r.diff)} {r.diff >= 0 ? 'more' : 'less'}</em>
-        <small>{formatNumber(Math.round(r.per))} / consumer</small>
+        <em>{Math.abs(r.diff) < 0.5 ? '= average' : `${r.diff > 0 ? '▲' : '▼'} ${pc(r.diff)} ${r.diff > 0 ? 'more' : 'less'}`}</em>
+        <small>{formatUse(r.per)} / consumer</small>
       </span>
     </div>
   )
@@ -45,7 +45,7 @@ export default function MetersVsUse({ groups, level, className = '' }) {
     <ChartCard className={`mv-card ${className}`} icon="flow" title="Consumers vs consumption"
       subtitle={`Does each ${lvl} use its fair share? Compare its consumers with its consumption`}
       table={{ columns: [level, 'Consumers', 'Share of consumers', 'Share of consumption', 'Per consumer', 'vs average'],
-        rows: rows.map((r) => [r.name, formatNumber(r.meters), formatPercent(r.ms), formatPercent(r.cs), formatNumber(Math.round(r.per)), `${r.diff >= 0 ? '+' : '−'}${pc(r.diff)}`]) }}>
+        rows: rows.map((r) => [r.name, formatNumber(r.meters), formatPercent(r.ms), formatPercent(r.cs), formatUse(r.per), `${r.diff >= 0 ? '+' : '−'}${pc(r.diff)}`]) }}>
       <div className="mv" style={{ '--m': LOAD_CHART.meters, '--c': LOAD_CHART.cons, '--up': LOAD_CHART.above, '--down': LOAD_CHART.below }}>
         {rows.length > 1 && (
           <p className="mv-lead">
@@ -68,7 +68,7 @@ export default function MetersVsUse({ groups, level, className = '' }) {
         )}
         <p className="mv-foot">
           How to read: <b className="m">blue</b> is the {lvl}'s part of all consumers, <b className="c">orange</b> its part of the total consumption.
-          Orange longer than blue means each consumer there uses more than the average of <b>{formatNumber(Math.round(avg))}</b>.
+          Orange longer than blue means each consumer there uses more than the average of <b>{formatUse(avg)}</b>.
         </p>
       </div>
     </ChartCard>

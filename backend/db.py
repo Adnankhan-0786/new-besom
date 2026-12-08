@@ -1,6 +1,7 @@
 """Oracle connection pool and a helper to run one query.
 
-Uses python-oracledb in thin mode, so no Oracle Client needs to be installed.
+Uses python-oracledb in thin mode, so no Oracle Client needs to be installed. An old database (11g and
+earlier, error DPY-3010 / DPY-3015) needs thick mode: install Oracle Instant Client and set ORACLE_CLIENT_DIR.
 """
 import logging
 from contextlib import contextmanager
@@ -17,8 +18,16 @@ class DatabaseError(Exception):
 
 
 def _code(e: Exception) -> str:
-    if isinstance(e, OSError):  # the server name could not be found or the network refused the connection
-        return "network error"
+    import socket
+
+    if isinstance(e, socket.gaierror):
+        return "network error: the server name in ORACLE_DSN was not found. Check the DSN and that VPN is on"
+    if isinstance(e, ConnectionRefusedError):
+        return "network error: the server refused the connection. Check the port in ORACLE_DSN"
+    if isinstance(e, (TimeoutError, socket.timeout)):
+        return "network error: the server did not answer. Check VPN / firewall"
+    if isinstance(e, OSError):
+        return f"network error: {type(e).__name__}"
     err = e.args[0] if e.args else None
     return getattr(err, "full_code", "") or "unknown error"
 
@@ -31,6 +40,13 @@ def _get_pool():
         s = get_settings()
         if not (s.oracle_user and s.oracle_password and s.oracle_dsn):
             raise DatabaseError("ORACLE_USER, ORACLE_PASSWORD and ORACLE_DSN must be set in backend/.env.")
+        if s.oracle_client_dir:  # thick mode, once per process
+            try:
+                oracledb.init_oracle_client(lib_dir=s.oracle_client_dir)
+                log.info("Oracle Client loaded (thick mode)")
+            except oracledb.Error as e:
+                log.error("Could not load Oracle Client from ORACLE_CLIENT_DIR: %s", e)
+                raise DatabaseError(f"Could not load Oracle Client from ORACLE_CLIENT_DIR ({_code(e)}).") from e
         try:
             _pool = oracledb.create_pool(
                 user=s.oracle_user, password=s.oracle_password, dsn=s.oracle_dsn,

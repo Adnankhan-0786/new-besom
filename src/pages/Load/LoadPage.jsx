@@ -10,7 +10,7 @@ import StatRibbon from '@/components/area/StatRibbon.jsx'
 import AreaTable from '@/components/area/AreaTable.jsx'
 import ChartCard from '@/components/charts/ChartCard.jsx'
 import BarList from '@/components/charts/BarList.jsx'
-import { formatCompact, formatNumber } from '@/utils/format.js'
+import { formatCompact, formatNumber, formatUse } from '@/utils/format.js'
 import MetersVsUse from './components/MetersVsUse/MetersVsUse.jsx'
 import AvgSplit from './components/AvgSplit/AvgSplit.jsx'
 import '@/components/area/area.css'
@@ -25,7 +25,7 @@ const pctChange = (now, before) => {
   const p = ((now - before) / before) * 100
   return { text: `${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p).toFixed(1)}%`, tone: p > 0.05 ? 'up' : p < -0.05 ? 'down' : 'same' }
 }
-const perMeter = (v) => formatNumber(Math.round(v))
+const perMeter = formatUse
 
 export default function LoadPage() {
   const [hierarchy, setHierarchy] = useState(null)
@@ -88,7 +88,7 @@ function Result({ data, busy }) {
           change: pctChange(s.cons, s.prevCons), note: s.prevCons != null ? `vs ${formatCompact(s.prevCons)} on ${shortDay(data.prevDate)}` : 'No data the day before' },
         { key: 'meters', icon: 'consumers', color: LOAD_COLORS.meters, label: 'Total consumers', value: s.meters, format: formatNumber,
           change: pctChange(s.meters, s.prevMeters), note: `in ${s.subdivisions} of ${s.covered} subdivisions` },
-        { key: 'avg', icon: 'gauge', color: LOAD_COLORS.avg, label: 'Avg per consumer', value: Math.round(s.avg), format: formatNumber,
+        { key: 'avg', icon: 'gauge', color: LOAD_COLORS.avg, label: 'Avg per consumer', value: s.avg, format: formatUse,
           change: pctChange(s.avg, s.prevAvg), note: 'Total consumption ÷ consumers' },
         { key: 'top', icon: 'trend', color: LOAD_COLORS.top, label: 'Highest consumption', value: s.top.cons, format: formatCompact,
           note: s.top.subdivision },

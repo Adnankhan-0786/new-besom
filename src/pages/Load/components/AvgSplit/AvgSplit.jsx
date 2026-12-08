@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ChartCard from '@/components/charts/ChartCard.jsx'
 import { LOAD_CHART } from '@/config/chartColors.js'
-import { formatNumber } from '@/utils/format.js'
+import { formatNumber, formatUse } from '@/utils/format.js'
 import './AvgSplit.css'
 
 const SHOW = 5 // rows per side before "Show all"
@@ -24,12 +24,12 @@ export default function AvgSplit({ rows, avg, className = '' }) {
       <ol>
         {(all ? items : items.slice(0, SHOW)).map((r, i) => (
           <li key={r.subdivision} tabIndex={0} style={{ '--i': i }}
-            title={`${r.subdivision} · ${r.division} · ${r.circle}\n${formatNumber(Math.round(r.avg))} per consumer · ${formatNumber(r.meters)} consumers`}
-            aria-label={`${r.subdivision}, ${formatNumber(Math.round(r.avg))} per consumer, ${Math.abs(r.diff).toFixed(0)}% ${tone === 'up' ? 'above' : 'below'} average`}>
+            title={`${r.subdivision} · ${r.division} · ${r.circle}\n${formatUse(r.avg)} per consumer · ${formatNumber(r.meters)} consumers`}
+            aria-label={`${r.subdivision}, ${formatUse(r.avg)} per consumer, ${Math.abs(r.diff).toFixed(0)}% ${tone === 'up' ? 'above' : 'below'} average`}>
             <span className="av-name"><i style={{ background: r.color }} /><span>{r.subdivision}</span></span>
             <span className="av-bar"><i style={{ width: `${(Math.abs(r.diff) / far) * 100}%` }} /></span>
             <span className="av-pct">{tone === 'up' ? '+' : '−'}{Math.abs(r.diff).toFixed(0)}%</span>
-            <span className="av-val">{formatNumber(Math.round(r.avg))}</span>
+            <span className="av-val">{formatUse(r.avg)}</span>
           </li>
         ))}
       </ol>
@@ -38,9 +38,9 @@ export default function AvgSplit({ rows, avg, className = '' }) {
 
   return (
     <ChartCard className={`av-card ${className}`} icon="gauge" title="Consumption per consumer vs the average"
-      subtitle={`Average ${formatNumber(Math.round(avg))} per consumer. The bar shows how far each subdivision is from it`}
+      subtitle={`Average ${formatUse(avg)} per consumer. The bar shows how far each subdivision is from it`}
       table={{ columns: ['Subdivision', 'Circle', 'Per consumer', 'vs average'],
-        rows: [...above, ...below.slice().reverse()].map((r) => [r.subdivision, r.circle, formatNumber(Math.round(r.avg)), `${r.diff > 0 ? '+' : '−'}${Math.abs(r.diff).toFixed(0)}%`]) }}>
+        rows: [...above, ...below.slice().reverse()].map((r) => [r.subdivision, r.circle, formatUse(r.avg), `${r.diff > 0 ? '+' : '−'}${Math.abs(r.diff).toFixed(0)}%`]) }}>
       <div className="av" style={{ '--up': LOAD_CHART.above, '--down': LOAD_CHART.below }}>
         {side('above the average', above, 'up')}
         {side('below the average', below, 'down')}
