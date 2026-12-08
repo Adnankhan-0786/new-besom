@@ -9,9 +9,15 @@ NETWORK_TTL = 6 * 3600  # the list of areas and meters changes rarely
 
 
 def _columns() -> dict:
-    """Which column the master table uses for DISCOM, zone and section (None when it has none)."""
-    have = {r["COLUMN_NAME"] for r in db.fetch_all(sql.MASTER_COLUMNS, {})}
-    return {level: next((c for c in names if c in have), None) for level, names in sql.LEVEL_COLUMNS.items()}
+    """Which column the master table uses for DISCOM, zone, section and install date (None when it has none)."""
+    def compute():
+        rows = db.fetch_all(sql.MASTER_COLUMNS, {})
+        have = {r["COLUMN_NAME"] for r in rows}
+        dates = {r["COLUMN_NAME"] for r in rows if str(r.get("DATA_TYPE") or "").startswith(("DATE", "TIMESTAMP"))}
+        return {level: next((c for c in names if c in (dates if level == "installed" else have)), None)
+                for level, names in sql.LEVEL_COLUMNS.items()}
+
+    return cached(("home_columns",), compute, ttl=NETWORK_TTL)
 
 
 def _day(d: date) -> dict:
@@ -46,11 +52,44 @@ def network() -> dict:
             "totals": {
                 "discoms": _int(discoms), "zones": _int(t.get("ZONES")), "circles": int(t.get("CIRCLES") or 0),
                 "sections": int(t.get("SECTIONS") or 0), "consumers": int(t.get("CONSUMERS") or 0),
+                "meters": int(t.get("METERS") or 0),
             },
             "circles": circles,
         }
 
     return cached(("home_network",), compute, ttl=NETWORK_TTL)
+
+
+def growth(months: int) -> dict:
+    """Meters installed till the end of each of the last `months` months (this month last), from the master
+    table's install-date column. { column, months: [{ month, total, added }] }; column is None when there is none."""
+    def compute():
+        col = _columns()["installed"]
+        if not col:
+            return {"column": None, "months": []}
+        today = date.today()
+        starts = []
+        y, m = today.year, today.month
+        for _ in range(months):
+            starts.append(date(y, m, 1))
+            y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+        starts.reverse()
+        after = date(today.year + (today.month == 12), today.month % 12 + 1, 1)
+        params = {"first_month": datetime(starts[0].year, starts[0].month, 1)}
+        before = int((db.fetch_all(sql.installed_before(col), params) or [{}])[0].get("METERS") or 0)
+        params["after_month"] = datetime(after.year, after.month, 1)
+        added = {}
+        for r in db.fetch_all(sql.installed_by_month(col), params):
+            d = r["MONTH"].date() if isinstance(r["MONTH"], datetime) else r["MONTH"]
+            added[(d.year, d.month)] = int(r["METERS"] or 0)
+        out, total = [], before
+        for s in starts:
+            n = added.get((s.year, s.month), 0)
+            total += n
+            out.append({"month": s.isoformat(), "total": total, "added": n})
+        return {"column": col, "months": out}
+
+    return cached(("home_growth", months, date.today()), compute, ttl=NETWORK_TTL)
 
 
 def reporting(last_day: date, days: int) -> dict:
@@ -68,8 +107,10 @@ def reporting(last_day: date, days: int) -> dict:
         for r in db.fetch_all(sql.REPORTING_BY_DAY, params):
             d = r["DAY"].date() if isinstance(r["DAY"], datetime) else r["DAY"]
             by_day[d] = int(r["METERS"] or 0)
+        seen = int((db.fetch_all(sql.METERS_SEEN, params) or [{}])[0].get("METERS") or 0)
         return {"days": [{"date": (first + timedelta(days=i)).isoformat(), "meters": by_day.get(first + timedelta(days=i), 0)}
-                         for i in range(days)]}
+                         for i in range(days)],
+                "seen": seen}
 
     return cached(("home_reporting", last_day, days), compute)
 

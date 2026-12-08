@@ -6,9 +6,9 @@ CISADM.MDM_LP           load profile per meter per day (DAYPROFILE_DATE)
 Hierarchy on the Home page: DISCOM > Zone > Circle > Section. Only rows with a circle are counted.
 """
 
-# The master table's columns, to find which name it uses for DISCOM, zone and section.
+# The master table's columns, to find which name it uses for DISCOM, zone, section and the install date.
 MASTER_COLUMNS = """
-    SELECT COLUMN_NAME FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = 'KR_CONSUMER_MTR_MASTER'
+    SELECT COLUMN_NAME, DATA_TYPE FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = 'KR_CONSUMER_MTR_MASTER'
 """
 
 # Names tried, in order, for each level of the hierarchy. The first one the table has is used.
@@ -17,6 +17,9 @@ LEVEL_COLUMNS = {
     "discom": ["DISCOM", "DISCOM_NAME", "DISCOM_CODE", "COMPANY"],
     "zone": ["ZONE", "ZONE_NAME", "ZONE_CODE"],
     "section": ["SECTION", "SECTION_NAME", "SECTION_CODE", "SUBDIVISION"],
+    # a DATE / TIMESTAMP column only
+    "installed": ["INSTALL_DATE", "INSTALLATION_DATE", "METER_INSTALL_DATE", "MTR_INSTALL_DATE", "INSTALLED_DATE",
+                  "DATE_OF_INSTALLATION", "INSTALLED_ON", "CREATED_DATE", "CREATION_DATE"],
 }
 
 
@@ -41,7 +44,8 @@ def network_totals(discom: str | None, zone: str | None, section: str) -> str:
     z = f"COUNT(DISTINCT {zone})" if zone else "NULL"
     return f"""
     SELECT {d} DISCOMS, {z} ZONES, COUNT(DISTINCT CIRCLE) CIRCLES,
-        COUNT(DISTINCT {section}) SECTIONS, COUNT(DISTINCT ACCOUNT_ID) CONSUMERS
+        COUNT(DISTINCT {section}) SECTIONS, COUNT(DISTINCT ACCOUNT_ID) CONSUMERS,
+        COUNT(DISTINCT METER_SERIALNO) METERS
     FROM KR_CONSUMER_MTR_MASTER
     WHERE CIRCLE IS NOT NULL
     """
@@ -55,6 +59,37 @@ CIRCLE_DISCOM = """
     INNER JOIN CISADM.MDM_LP LP ON LP.METERNO = MST.METER_SERIALNO
     WHERE LP.DAYPROFILE_DATE IN (:date_short, :date_full) AND MST.CIRCLE IS NOT NULL
     GROUP BY MST.CIRCLE
+"""
+
+def installed_by_month(col: str) -> str:
+    """Meters installed in each month from :first_month on, by the install-date column (from LEVEL_COLUMNS only)."""
+    return f"""
+    SELECT TRUNC({col}, 'MM') MONTH, COUNT(DISTINCT METER_SERIALNO) METERS
+    FROM KR_CONSUMER_MTR_MASTER
+    WHERE CIRCLE IS NOT NULL AND {col} >= :first_month AND {col} < :after_month
+    GROUP BY TRUNC({col}, 'MM')
+    """
+
+
+def installed_before(col: str) -> str:
+    """Meters installed before :first_month: where the running total starts."""
+    return f"""
+    SELECT COUNT(DISTINCT METER_SERIALNO) METERS
+    FROM KR_CONSUMER_MTR_MASTER
+    WHERE CIRCLE IS NOT NULL AND {col} < :first_month
+    """
+
+
+# Meters that sent at least one load profile row on any day of a run of days (each meter once).
+METERS_SEEN = """
+    SELECT /*+ PARALLEL*/ COUNT(DISTINCT LP.METERNO) METERS
+    FROM CISADM.MDM_LP LP
+    WHERE (LP.DAYPROFILE_DATE BETWEEN :from_short AND :to_short
+        OR LP.DAYPROFILE_DATE BETWEEN :from_full AND :to_full)
+      AND EXISTS (
+          SELECT 1 FROM KR_CONSUMER_MTR_MASTER MST
+          WHERE MST.METER_SERIALNO = LP.METERNO AND MST.CIRCLE IS NOT NULL
+      )
 """
 
 # Meters that sent a load profile, per day, for a run of days: how many of the master table's meters have

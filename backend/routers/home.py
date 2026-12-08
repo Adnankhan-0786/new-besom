@@ -1,6 +1,7 @@
 """Home page:
 GET /api/home/network     totals (DISCOMs, zones, circles, sections, consumers) and one row per circle
-GET /api/home/reporting   meters that sent a load profile, per day, for the last few days (default 14 up to yesterday)
+GET /api/home/reporting   meters that sent a load profile, per day, and in all, for the last few days (default 14 up to yesterday)
+GET /api/home/growth      meters installed till the end of each month (install-date column of the master table)
 GET /api/home/active      active members: consumers whose meter sent a load profile on one day (default yesterday)
 """
 from datetime import date, timedelta
@@ -17,6 +18,14 @@ router = APIRouter(prefix="/api/home", tags=["home"])
 def network():
     try:
         return home_service.network()
+    except DatabaseError as e:
+        raise HTTPException(503, str(e)) from e
+
+
+@router.get("/growth")
+def growth(months: int = Query(12, ge=2, le=36, description="How many months, this month last")):
+    try:
+        return home_service.growth(months)
     except DatabaseError as e:
         raise HTTPException(503, str(e)) from e
 

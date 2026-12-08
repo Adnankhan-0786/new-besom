@@ -1,6 +1,7 @@
 // Home page data, all from the database (backend/queries/home.py):
 //   GET /api/home/network    totals and one row per circle (its DISCOM, zone, sections, consumers)
-//   GET /api/home/reporting  meters that sent a load profile, per day
+//   GET /api/home/reporting  meters that sent a load profile, per day, and on any of those days
+//   GET /api/home/growth     meters installed till the end of each month
 //   GET /api/home/active     active members: consumers whose meter sent a load profile on one day
 import { call, ymd } from '@/api/area.js'
 import { DISCOM_COLORS, AREA_COLORS, AREA_OTHER } from '@/config/chartColors.js'
@@ -24,7 +25,7 @@ function groupBy(rows, key) {
   return [...out.values()].sort((a, b) => b.sections - a.sections)
 }
 
-// -> { counts: { discom, zones, circles, sections } (null = the table has no such column),
+// -> { counts: { discom, zones, circles, sections, meters } (null = the table has no such column),
 //      consumers,
 //      network: [{ discom, color, zones, circles, sections, consumers }]  one per DISCOM
 //      zones:   [{ zone, discom, color, circles, sections }]               one per zone, or per circle when there are no zones
@@ -42,7 +43,7 @@ export async function getHomeNetwork() {
         .sort((a, b) => b.sections - a.sections)
 
   return {
-    counts: { discom: totals.discoms, zones: totals.zones, circles: totals.circles, sections: totals.sections },
+    counts: { discom: totals.discoms, zones: totals.zones, circles: totals.circles, sections: totals.sections, meters: totals.meters },
     consumers: totals.consumers,
     network,
     zones,
@@ -50,11 +51,29 @@ export async function getHomeNetwork() {
   }
 }
 
-// Meters that sent a load profile on each of the last `days` days up to yesterday.
-// -> [{ date: Date, value }] oldest first
+// Meters that sent a load profile on each of the last `days` days up to yesterday, and on any of them.
+// -> { days: [{ date: Date, value }] oldest first, seen }
 export async function getHomeReporting(days = 14) {
   const body = await call(`/api/home/reporting?days=${days}&end=${yesterday()}`)
-  return body.days.map((d) => ({ date: new Date(`${d.date}T00:00:00`), value: d.meters }))
+  return { days: body.days.map((d) => ({ date: new Date(`${d.date}T00:00:00`), value: d.meters })), seen: body.seen }
+}
+
+// Meters installed till the end of each of the last 12 months, with month-on-month growth.
+// -> { column, months: [{ date, value, added, growth }] }; column is null when the master table has no install date
+export async function getHomeGrowth(months = 12) {
+  const body = await call(`/api/home/growth?months=${months}`)
+  return {
+    column: body.column,
+    months: body.months.map((m, i, all) => {
+      const prev = all[i - 1]
+      return {
+        date: new Date(`${m.month}T00:00:00`),
+        value: m.total,
+        added: prev ? m.added : null,
+        growth: prev && prev.total ? (m.added / prev.total) * 100 : null,
+      }
+    }),
+  }
 }
 
 // Active members yesterday. -> { date: 'YYYY-MM-DD', consumers }

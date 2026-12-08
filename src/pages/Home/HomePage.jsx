@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getHomeNetwork, getHomeReporting, getHomeActive } from '@/api/dashboard.js'
+import { getHomeNetwork, getHomeReporting, getHomeGrowth, getHomeActive } from '@/api/dashboard.js'
 import { APP_NAME } from '@/config/app.js'
 import Breadcrumb from '@/components/Breadcrumb/Breadcrumb.jsx'
 import NetworkFountain from './components/NetworkFountain/NetworkFountain.jsx'
@@ -11,6 +11,7 @@ import './HomePage.css'
 export default function HomePage() {
   const [net, setNet] = useState(null)
   const [reporting, setReporting] = useState(null)
+  const [growth, setGrowth] = useState(null)
   const [active, setActive] = useState(null)
   const [error, setError] = useState('')
   const [discomLevel, setDiscomLevel] = useState('sections')
@@ -19,6 +20,7 @@ export default function HomePage() {
   useEffect(() => {
     getHomeNetwork().then(setNet).catch((e) => setError(e.message))
     getHomeReporting().then(setReporting).catch(() => setReporting(false)) // false: the chart says it could not load
+    getHomeGrowth().then(setGrowth).catch(() => setGrowth(false))
     getHomeActive().then((a) => setActive(a.consumers)).catch(() => {})
   }, [])
 
@@ -38,7 +40,7 @@ export default function HomePage() {
       {!net && !error && <p className="home-wait" role="status">Reading the network…</p>}
 
       {net && <NetworkFountain counts={net.counts} network={net.network} people={{ consumers: net.consumers, active }} />}
-      {net && <HomeCharts net={net} reporting={reporting} discomLevel={discomLevel} setDiscomLevel={setDiscomLevel} zoneLevel={zoneLevel} setZoneLevel={setZoneLevel} />}
+      {net && <HomeCharts net={net} reporting={reporting} growth={growth} discomLevel={discomLevel} setDiscomLevel={setDiscomLevel} zoneLevel={zoneLevel} setZoneLevel={setZoneLevel} />}
     </div>
   )
 }

@@ -9,10 +9,12 @@ import LevelSwitch, { LEVELS } from '@/pages/Home/components/LevelSwitch/LevelSw
 import DiscomFilter from '@/pages/Home/components/DiscomFilter/DiscomFilter.jsx'
 import './HomeCharts.css'
 
-const day = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-const longDay = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const month = (d) => d.toLocaleDateString('en-IN', { month: 'short' })
+const monthYear = (d) => d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+// Big counts in lakh (as before), small ones as plain numbers.
+const lakh = (v) => (v >= 1e5 ? `${(v / 1e5).toFixed(1)} L` : formatNumber(v))
 const pct = (part, whole) => (whole ? (part / whole) * 100 : 0)
-const BARS = 10 // bars shown before "Show all", so the card keeps its size
+const BARS = 12 // bars shown before "Show all", so the card keeps its size
 // A round gap between the y-axis lines (1, 2 or 5 x a power of ten) giving about four lines over the data.
 function niceStep(values) {
   const span = Math.max(Math.max(...values) - Math.min(...values), Math.max(...values) * 0.05, 1)
@@ -22,13 +24,14 @@ function niceStep(values) {
 
 // The four chart cards of the Home page, all from the database (src/api/dashboard.js):
 //   net:       { counts, network, zones, zoneLevel }
-//   reporting: [{ date, value }] meters that sent a load profile each day; null while it loads, false if it failed
-export default function HomeCharts({ net, reporting, discomLevel, setDiscomLevel, zoneLevel, setZoneLevel }) {
+//   reporting: { days, seen } meters that sent a load profile; growth: { column, months }
+//   (each null while it loads, false if it failed)
+export default function HomeCharts({ net, reporting, growth, discomLevel, setDiscomLevel, zoneLevel, setZoneLevel }) {
   const { network, zones, counts } = net
   const byZone = net.zoneLevel === 'zone'
   const unit = byZone ? 'zone' : 'circle'
-  const discomOptions = counts.zones ? ['sections', 'circles', 'zones'] : ['sections', 'circles']
-  const zoneOptions = byZone ? ['sections', 'circles'] : ['sections']
+  const discomOptions = ['sections', 'circles', 'zones']
+  const zoneOptions = ['sections', 'circles']
 
   // Zone chart filter: null = all DISCOMs. Also set by clicking a DISCOM in the donut.
   const [pick, setPick] = useState(null)
@@ -62,15 +65,15 @@ export default function HomeCharts({ net, reporting, discomLevel, setDiscomLevel
         subtitle={pick ? `${LEVELS[level]} in the ${matching.length} ${unit}s of ${pick}` : `${LEVELS[level]} in each of the ${zones.length} ${unit}s, coloured by DISCOM`}
         actions={
           <div className="zone-tools">
-            {network.length > 1 && <DiscomFilter discoms={network} value={pick} onChange={choose} />}
-            {zoneOptions.length > 1 && <LevelSwitch value={level} options={zoneOptions} onChange={setZoneLevel} label="Count by" />}
+            <DiscomFilter value={pick} onChange={choose} />
+            <LevelSwitch value={level} options={zoneOptions} onChange={setZoneLevel} label="Count by" />
           </div>
         }
         table={{ columns: [byZone ? 'Zone' : 'Circle', 'DISCOM', 'Circles', 'Sections'], rows: matching.map((z) => [z.zone, z.discom, z.circles, formatNumber(z.sections)]) }}>
         {picked && (
           <dl className="pick-summary" style={{ '--tone': picked.color }}>
             <div><dt>DISCOM</dt><dd>{pick}</dd></div>
-            {picked.zones > 0 && <div><dt>Zones</dt><dd>{picked.zones}</dd></div>}
+            <div><dt>Zones</dt><dd>{picked.zones || '—'}</dd></div>
             <div><dt>Circles</dt><dd>{picked.circles}</dd></div>
             <div><dt>Sections</dt><dd>{formatNumber(picked.sections)}</dd></div>
             <div><dt>Share of sections</dt><dd>{pct(picked.sections, network.reduce((t, n) => t + n.sections, 0)).toFixed(1)}%</dd></div>
@@ -83,46 +86,75 @@ export default function HomeCharts({ net, reporting, discomLevel, setDiscomLevel
         )}
       </ChartCard>
 
-      {reporting ? <Reporting days={reporting} /> : (
-        <ChartCard className="wide trend-card" icon="trend" title="Meters reporting each day" subtitle="Meters that sent a load profile, last 14 days">
-          <p className="chart-foot">{reporting === false ? 'Could not read the load profile. Try again in a moment.' : 'Reading the load profile…'}</p>
-        </ChartCard>
-      )}
+      <Growth growth={growth} />
+      <Installation reporting={reporting} meters={counts.meters} />
     </div>
   )
 }
 
-// Meters that sent a load profile each day, and how yesterday compares with the day before.
-function Reporting({ days }) {
-  const last = days[days.length - 1]
-  const prev = days[days.length - 2]
-  const change = last.value - prev.value
-  const avg = days.reduce((t, d) => t + d.value, 0) / days.length
-  const best = Math.max(...days.map((d) => d.value))
-  const missing = Math.max(best - last.value, 0)
+// Placeholder card while data loads (null) or when it could not be read (false).
+function Waiting({ title, subtitle, className, icon, value, failed = 'Could not read the data. Try again in a moment.' }) {
   return (
-    <>
-      <ChartCard className="wide trend-card" icon="trend" title="Meters reporting each day" subtitle={`Meters that sent a load profile, last ${days.length} days`}
-        table={{ columns: ['Day', 'Meters reporting'], rows: days.map((d) => [longDay(d.date), formatNumber(d.value)]) }}>
-        <dl className="stat-row">
-          <div className="stat"><dt>Reporting yesterday</dt><dd>{formatNumber(last.value)}</dd></div>
-          <div className="stat"><dt>Change from the day before</dt><dd>{change > 0 ? '+' : change < 0 ? '−' : ''}{formatNumber(Math.abs(change))}</dd></div>
-          <div className="stat"><dt>Average per day</dt><dd>{formatNumber(Math.round(avg))}</dd></div>
-        </dl>
-        <LineChart data={days} color={ACCENT} label="Meters reporting" height={240} step={niceStep(days.map((d) => d.value))} markers area format={formatNumber} formatX={day} />
-      </ChartCard>
+    <ChartCard className={className} icon={icon} title={title} subtitle={subtitle}>
+      <p className="chart-foot">{value === false ? failed : 'Reading the data…'}</p>
+    </ChartCard>
+  )
+}
 
-      <ChartCard title="Meters reporting yesterday" subtitle={`Against the best day of the last ${days.length} (${formatNumber(best)})`}
-        table={{ columns: ['Status', 'Meters', 'Share'], rows: [['Sent data', formatNumber(last.value), formatPercent(pct(last.value, best))], ['Missing', formatNumber(missing), formatPercent(pct(missing, best))]] }}>
-        <DonutChart total={best || 1}
-          parts={[{ label: 'Sent data', value: last.value, color: STATUS_COLORS.good }, { label: 'Missing', value: missing, color: STATUS_COLORS.muted }]}
-          format={(v) => `${formatNumber(v)} · ${pct(v, best).toFixed(1)}%`} formatCenter={formatNumber}
-          centerValue={formatPercent(pct(last.value, best))} centerLabel="reporting"
-          tipRows={(p) => [
-            { color: p.color, value: formatNumber(p.value), label: 'meters' },
-            { value: formatPercent(pct(p.value, best)), label: 'of the best day' },
-          ]} />
-      </ChartCard>
-    </>
+// Smart meters installed till the end of each month (install-date column of the master table).
+function Growth({ growth }) {
+  const title = 'Monthly growth trend'
+  const sub = 'Smart meters installed, total at month end'
+  if (!growth) return <Waiting className="wide trend-card" icon="trend" title={title} subtitle={sub} value={growth} />
+  if (!growth.column) {
+    return <Waiting className="wide trend-card" icon="trend" title={title} subtitle={sub} value={false}
+      failed="KR_CONSUMER_MTR_MASTER has no install-date column, so the monthly growth cannot be counted." />
+  }
+  const months = growth.months
+  const last = months[months.length - 1]
+  const first = months[0]
+  const steps = months.filter((g) => g.growth != null)
+  const avgGrowth = steps.length ? steps.reduce((t, g) => t + g.growth, 0) / steps.length : 0
+  return (
+    <ChartCard className="wide trend-card" icon="trend" title={title} subtitle={sub}
+      badge={`▲ ${avgGrowth.toFixed(1)}% avg / month`}
+      table={{ columns: ['Month', 'Total', 'Added', 'Growth'], rows: months.map((g) => [monthYear(g.date), formatNumber(g.value), g.added == null ? '—' : formatNumber(g.added), g.growth == null ? '—' : formatPercent(g.growth)]) }}>
+      <dl className="stat-row">
+        <div className="stat"><dt>Installed till date</dt><dd>{lakh(last.value)}</dd></div>
+        <div className="stat"><dt>Added in {month(last.date)}</dt><dd>{lakh(last.added ?? 0)}{last.growth != null && <small>+{last.growth.toFixed(1)}%</small>}</dd></div>
+        <div className="stat"><dt>Average monthly growth</dt><dd>{avgGrowth.toFixed(1)}%</dd></div>
+      </dl>
+      <LineChart data={months} color={ACCENT} label="Total installed" height={240} step={niceStep(months.map((g) => g.value))} markers area
+        format={lakh} formatX={month}
+        moreRows={(d) => d.added == null ? [] : [{ value: `+${lakh(d.added)}`, label: 'added' }, { value: `+${(d.growth ?? 0).toFixed(1)}%`, label: 'growth' }]} />
+      <p className="chart-foot">Grew from {lakh(first.value)} in {monthYear(first.date)} to {lakh(last.value)} in {monthYear(last.date)}.</p>
+    </ChartCard>
+  )
+}
+
+// All smart meters by the data they sent: yesterday, only earlier in the last 14 days, or not at all.
+function Installation({ reporting, meters }) {
+  const title = 'Meter installation'
+  if (!reporting) return <Waiting title={title} subtitle="Smart meters by data received" value={reporting} />
+  const days = reporting.days
+  const yest = days[days.length - 1].value
+  const seen = Math.max(reporting.seen, yest)
+  const parts = [
+    { key: 'good', label: 'Sent data yesterday', value: yest },
+    { key: 'warning', label: `Sent data in last ${days.length} days`, value: seen - yest },
+    { key: 'muted', label: `No data in ${days.length} days`, value: Math.max(meters - seen, 0) },
+  ]
+  const total = Math.max(meters, seen) || 1
+  return (
+    <ChartCard title={title} subtitle={`All ${lakh(meters)} smart meters by data received`}
+      table={{ columns: ['Status', 'Meters', 'Share'], rows: parts.map((p) => [p.label, formatNumber(p.value), formatPercent(pct(p.value, total))]) }}>
+      <DonutChart total={total} parts={parts.map((p) => ({ ...p, color: STATUS_COLORS[p.key] }))}
+        format={(v) => `${lakh(v)} · ${pct(v, total).toFixed(1)}%`} formatCenter={lakh}
+        centerValue={formatPercent(pct(yest, total))} centerLabel="reporting"
+        tipRows={(p) => [
+          { color: p.color, value: formatNumber(p.value), label: 'meters' },
+          { value: formatPercent(pct(p.value, total)), label: 'of all meters' },
+        ]} />
+    </ChartCard>
   )
 }
