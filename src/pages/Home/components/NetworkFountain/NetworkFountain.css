@@ -68,6 +68,7 @@
 .nf-people dd small { margin-left: 8px; font-size: 13px; font-weight: 700; color: #0b8a6f; }
 .nf-meter { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: #e3ebf6; overflow: hidden; }
 .nf-meter i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #12a88c, #34d3b0); }
+.nf-tag { margin-left: auto; padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; background: #eef2f8; color: var(--soft); }
 
 .nf-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .nf-legend li { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 650; transition: background .15s; }

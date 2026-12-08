@@ -1,82 +1,84 @@
-// Home page data, all from the database (backend/queries/home.py):
-//   GET /api/home/network    totals and one row per circle (its DISCOM, zone, sections, consumers)
-//   GET /api/home/reporting  meters that sent a load profile, per day, and on any of those days
-//   GET /api/home/growth     meters installed till the end of each month
-//   GET /api/home/active     active members: consumers whose meter sent a load profile on one day
-import { call, ymd } from '@/api/area.js'
-import { DISCOM_COLORS, AREA_COLORS, AREA_OTHER } from '@/config/chartColors.js'
+// Home page data.
+// DISCOM, Zone, Circle, Section, total consumers and meters come from the database, with the Datvis queries
+// (backend/queries/home.py, table KR_ACT_ADMIN_HIR): GET /api/home/network
+// Monthly growth and meter installation below are still fixed figures (sample: true).
+import { call } from '@/api/area.js'
+import { DISCOM_COLORS } from '@/config/chartColors.js'
 
-const DAY = 864e5
-const yesterday = () => ymd(Date.now() - DAY)
-const OTHER = 'Other' // circles whose DISCOM is not known
-
-// Adds up rows by one key: [{ name, circles, sections, consumers, zones: Set }]
-function groupBy(rows, key) {
-  const out = new Map()
-  for (const r of rows) {
-    const name = r[key] || OTHER
-    const g = out.get(name) || { name, circles: 0, sections: 0, consumers: 0, zoneSet: new Set(), discom: r.discom || OTHER }
-    g.circles += 1
-    g.sections += r.sections
-    g.consumers += r.consumers
-    if (r.zone) g.zoneSet.add(r.zone)
-    out.set(name, g)
-  }
-  return [...out.values()].sort((a, b) => b.sections - a.sections)
+// The DISCOM's own name when the table writes it differently ("BESCOM LTD", "bescom") so it keeps its colour.
+const discomName = (v) => {
+  const up = String(v ?? '').toUpperCase()
+  return Object.keys(DISCOM_COLORS).find((k) => up.includes(k)) || String(v ?? 'Other')
 }
 
-// -> { counts: { discom, zones, circles, sections, meters } (null = the table has no such column),
-//      consumers,
-//      network: [{ discom, color, zones, circles, sections, consumers }]  one per DISCOM
-//      zones:   [{ zone, discom, color, circles, sections }]               one per zone, or per circle when there are no zones
-//      zoneLevel: 'zone' | 'circle' }
-export async function getHomeNetwork() {
-  const { totals, circles } = await call('/api/home/network')
-  const discoms = groupBy(circles, 'discom')
-  const color = new Map(discoms.map((d, i) => [d.name, DISCOM_COLORS[d.name] ?? AREA_COLORS[i] ?? AREA_OTHER]))
-  const network = discoms.map((d) => ({ discom: d.name, color: color.get(d.name), zones: d.zoneSet.size, circles: d.circles, sections: d.sections, consumers: d.consumers }))
-
-  const hasZones = circles.some((c) => c.zone)
-  const zones = hasZones
-    ? groupBy(circles, 'zone').map((z) => ({ zone: z.name, discom: z.discom, color: color.get(z.discom), circles: z.circles, sections: z.sections }))
-    : circles.map((c) => ({ zone: c.circle, discom: c.discom || OTHER, color: color.get(c.discom || OTHER), circles: 1, sections: c.sections }))
-        .sort((a, b) => b.sections - a.sections)
-
-  return {
-    counts: { discom: totals.discoms, zones: totals.zones, circles: totals.circles, sections: totals.sections, meters: totals.meters },
-    consumers: totals.consumers,
-    network,
-    zones,
-    zoneLevel: hasZones ? 'zone' : 'circle',
-  }
-}
-
-// Meters that sent a load profile on each of the last `days` days up to yesterday, and on any of them.
-// -> { days: [{ date: Date, value }] oldest first, seen }
-export async function getHomeReporting(days = 14) {
-  const body = await call(`/api/home/reporting?days=${days}&end=${yesterday()}`)
-  return { days: body.days.map((d) => ({ date: new Date(`${d.date}T00:00:00`), value: d.meters })), seen: body.seen }
-}
-
-// Meters installed till the end of each of the last 12 months, with month-on-month growth.
-// -> { column, months: [{ date, value, added, growth }] }; column is null when the master table has no install date
-export async function getHomeGrowth(months = 12) {
-  const body = await call(`/api/home/growth?months=${months}`)
-  return {
-    column: body.column,
-    months: body.months.map((m, i, all) => {
-      const prev = all[i - 1]
-      return {
-        date: new Date(`${m.month}T00:00:00`),
-        value: m.total,
-        added: prev ? m.added : null,
-        growth: prev && prev.total ? (m.added / prev.total) * 100 : null,
+let network = null // one request for both the KPIs and the charts
+function getNetwork() {
+  network ||= call('/api/home/network').then((body) => {
+    const byDiscom = new Map()
+    const zones = []
+    for (const r of body.rows) {
+      const discom = discomName(r.discom)
+      const d = byDiscom.get(discom) || { discom, zones: new Set(), circles: 0, sections: 0 }
+      if (r.zone != null) {
+        d.zones.add(r.zone)
+        zones.push({ zone: r.zone, discom, circles: r.circles, sections: r.sections })
       }
-    }),
+      d.circles += r.circles
+      d.sections += r.sections
+      byDiscom.set(discom, d)
+    }
+    return {
+      totals: body.totals,
+      network: [...byDiscom.values()].map((d) => ({ ...d, zones: d.zones.size })).sort((a, b) => b.sections - a.sections),
+      zones,
+    }
+  }).catch((e) => { network = null; throw e })
+  return network
+}
+
+export async function getHomeKpis() {
+  const { totals: t } = await getNetwork()
+  return [
+    { id: 'discom', label: 'DISCOMs', value: t.discoms },
+    { id: 'zone', label: 'Zones', value: t.zones },
+    { id: 'circle', label: 'Circles', value: t.circles },
+    { id: 'section', label: 'Sections', value: t.sections },
+    { id: 'consumers', label: 'Total consumers', value: t.consumers },
+    { id: 'active', label: 'Active members', value: t.meters }, // as Datvis: meters in the consumer master table
+  ]
+}
+
+export async function getHomeCharts() {
+  const { network: net, zones } = await getNetwork()
+  return {
+    sample: true, // the growth and installation figures only
+    network: net,
+    zones,
+    // Smart meters installed till the end of each month, in lakh. Last 12 months.
+    growth: monthlySeries([12.4, 13.1, 13.9, 14.6, 15.6, 16.5, 17.3, 18.4, 19.6, 20.5, 21.7, 22.9]),
+    // Smart meter installation against the target, in lakh. Installed matches the growth trend's latest total.
+    installation: {
+      target: 30,
+      parts: [
+        { key: 'good', label: 'Installed', value: 22.9 },
+        { key: 'warning', label: 'In progress', value: 3.4 },
+        { key: 'muted', label: 'Yet to start', value: 3.7 },
+      ],
+    },
   }
 }
 
-// Active members yesterday. -> { date: 'YYYY-MM-DD', consumers }
-export async function getHomeActive() {
-  return call(`/api/home/active?date=${yesterday()}`)
+// Attaches month dates (ending this month) and month-on-month growth to a list of totals.
+function monthlySeries(totals) {
+  const now = new Date()
+  return totals.map((total, i) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (totals.length - 1 - i), 1)
+    const prev = totals[i - 1]
+    return {
+      date,
+      value: total,
+      added: prev == null ? null : Math.round((total - prev) * 10) / 10,
+      growth: prev == null ? null : ((total - prev) / prev) * 100,
+    }
+  })
 }

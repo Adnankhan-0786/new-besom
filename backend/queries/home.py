@@ -1,83 +1,38 @@
-"""SQL for the Home page. Everything comes from the same two tables as the other pages:
+"""SQL for the Home page.
 
 KR_CONSUMER_MTR_MASTER  one row per consumer meter (CIRCLE, ACCOUNT_ID, METER_SERIALNO ...)
 CISADM.MDM_LP           load profile per meter per day (DAYPROFILE_DATE)
 
-Hierarchy on the Home page: DISCOM > Zone > Circle > Section. Only rows with a circle are counted.
+KR_ACT_ADMIN_HIR        the admin hierarchy: DISCOM > Zone > Circle > Section (fountain and the DISCOM / zone charts)
 """
 
-# The master table's columns, to find which name it uses for DISCOM, zone, section and the install date.
-MASTER_COLUMNS = """
-    SELECT COLUMN_NAME, DATA_TYPE FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = 'KR_CONSUMER_MTR_MASTER'
+# ---------- the hierarchy: the same queries as Datvis (backend/services/hierarchy_service.py) ----------
+# KPI cards: DISCOM, zone and circle counted DISTINCT; every row of KR_ACT_ADMIN_HIR is a section (COUNT(*)).
+ADMIN_STATS = """
+    SELECT
+        (SELECT COUNT(DISTINCT DISCOM) FROM KR_ACT_ADMIN_HIR) AS TOTAL_DISCOMS,
+        (SELECT COUNT(DISTINCT ZONE) FROM KR_ACT_ADMIN_HIR) AS TOTAL_ZONES,
+        (SELECT COUNT(DISTINCT CIRCLE) FROM KR_ACT_ADMIN_HIR) AS TOTAL_CIRCLES,
+        (SELECT COUNT(*) FROM KR_ACT_ADMIN_HIR) AS TOTAL_SECTIONS
+    FROM DUAL
 """
 
-# Names tried, in order, for each level of the hierarchy. The first one the table has is used.
-# Only names from these lists ever go into the SQL below.
-LEVEL_COLUMNS = {
-    "discom": ["DISCOM", "DISCOM_NAME", "DISCOM_CODE", "COMPANY"],
-    "zone": ["ZONE", "ZONE_NAME", "ZONE_CODE"],
-    "section": ["SECTION", "SECTION_NAME", "SECTION_CODE", "SUBDIVISION"],
-    # a DATE / TIMESTAMP column only
-    "installed": ["INSTALL_DATE", "INSTALLATION_DATE", "METER_INSTALL_DATE", "MTR_INSTALL_DATE", "INSTALLED_DATE",
-                  "DATE_OF_INSTALLATION", "INSTALLED_ON", "CREATED_DATE", "CREATION_DATE"],
-}
-
-
-def network_by_circle(discom: str | None, zone: str | None, section: str) -> str:
-    """One row per circle (with its DISCOM and zone when the table has them): how many sections and consumers.
-    The column names come from LEVEL_COLUMNS only."""
-    d = f"MAX({discom})" if discom else "NULL"
-    z = f"MAX({zone})" if zone else "NULL"
-    return f"""
-    SELECT {d} DISCOM, {z} ZONE, CIRCLE,
-        COUNT(DISTINCT {section}) SECTIONS,
-        COUNT(DISTINCT ACCOUNT_ID) CONSUMERS
+# Total consumers and meters (Datvis CONSUMER_STATS_QUERY; Datvis shows TOTAL_METERS as "active meters").
+CONSUMER_STATS = """
+    SELECT
+        COUNT(DISTINCT ACCOUNT_ID) AS TOTAL_CONSUMERS,
+        COUNT(DISTINCT METER_SERIALNO) AS TOTAL_METERS
     FROM KR_CONSUMER_MTR_MASTER
-    WHERE CIRCLE IS NOT NULL
-    GROUP BY CIRCLE
-    """
-
-
-def network_totals(discom: str | None, zone: str | None, section: str) -> str:
-    """The exact totals over the whole table (a section or consumer listed twice is counted once)."""
-    d = f"COUNT(DISTINCT {discom})" if discom else "NULL"
-    z = f"COUNT(DISTINCT {zone})" if zone else "NULL"
-    return f"""
-    SELECT {d} DISCOMS, {z} ZONES, COUNT(DISTINCT CIRCLE) CIRCLES,
-        COUNT(DISTINCT {section}) SECTIONS, COUNT(DISTINCT ACCOUNT_ID) CONSUMERS,
-        COUNT(DISTINCT METER_SERIALNO) METERS
-    FROM KR_CONSUMER_MTR_MASTER
-    WHERE CIRCLE IS NOT NULL
-    """
-
-
-# When the master table has no DISCOM column: each circle's DISCOM as the load profile names it
-# (MDM_LP.DISCOM) on one day. Bound twice for dates stored with the year as 0026 and as 2026.
-CIRCLE_DISCOM = """
-    SELECT /*+ PARALLEL*/ MST.CIRCLE, MAX(LP.DISCOM) DISCOM
-    FROM KR_CONSUMER_MTR_MASTER MST
-    INNER JOIN CISADM.MDM_LP LP ON LP.METERNO = MST.METER_SERIALNO
-    WHERE LP.DAYPROFILE_DATE IN (:date_short, :date_full) AND MST.CIRCLE IS NOT NULL
-    GROUP BY MST.CIRCLE
 """
 
-def installed_by_month(col: str) -> str:
-    """Meters installed in each month from :first_month on, by the install-date column (from LEVEL_COLUMNS only)."""
-    return f"""
-    SELECT TRUNC({col}, 'MM') MONTH, COUNT(DISTINCT METER_SERIALNO) METERS
-    FROM KR_CONSUMER_MTR_MASTER
-    WHERE CIRCLE IS NOT NULL AND {col} >= :first_month AND {col} < :after_month
-    GROUP BY TRUNC({col}, 'MM')
-    """
-
-
-def installed_before(col: str) -> str:
-    """Meters installed before :first_month: where the running total starts."""
-    return f"""
-    SELECT COUNT(DISTINCT METER_SERIALNO) METERS
-    FROM KR_CONSUMER_MTR_MASTER
-    WHERE CIRCLE IS NOT NULL AND {col} < :first_month
-    """
+# DISCOM-wise and zone-wise charts: per DISCOM and zone, its circles (DISTINCT) and sections (COUNT(*),
+# as Datvis DISCOM_DIST_QUERY / ZONE_DIST_QUERY). Adding these up per DISCOM gives Datvis's DISCOM figures.
+DISCOM_ZONE = """
+    SELECT DISCOM, ZONE, COUNT(DISTINCT CIRCLE) AS CIRCLES, COUNT(*) AS SECTIONS
+    FROM KR_ACT_ADMIN_HIR
+    WHERE DISCOM IS NOT NULL
+    GROUP BY DISCOM, ZONE
+"""
 
 
 # Meters that sent at least one load profile row on any day of a run of days (each meter once).

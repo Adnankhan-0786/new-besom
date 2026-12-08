@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { ICONS } from '@/components/icons/Icons.jsx'
-import { KPI_COLORS } from '@/config/chartColors.js'
+import { DISCOM_COLORS, KPI_COLORS } from '@/config/chartColors.js'
 import { formatNumber } from '@/utils/format.js'
 import './NetworkFountain.css'
 
 // Headline figures as one picture: DISCOM at the top, its zones, circles and sections
 // spreading below like a fountain. Hover a level or a DISCOM to light up its part.
-// All from the database (src/api/dashboard.js). A count is null when the table has no such column, shown as —.
 //   counts:  { discom, zones, circles, sections }
-//   network: per DISCOM { discom, color, zones, circles, sections }
-//   people:  { consumers, active }  active is null while it loads
+//   network: per DISCOM { discom, zones, circles, sections }
+//   people:  { consumers, active, sample }
 
 const W = 760, H = 452, CX = 380, TOP = 82
 const LEVELS = [
@@ -33,7 +32,6 @@ const semi = (rx, ry) => `M${CX - rx} ${ARC.cy} A${rx} ${ry} 0 0 1 ${CX + rx} ${
 // Split n dots among DISCOMs in proportion to their sections (largest remainder).
 function dotOwners(network, n) {
   const total = network.reduce((t, d) => t + d.sections, 0)
-  if (!total) return []
   const raw = network.map((d) => (d.sections / total) * n)
   const counts = raw.map(Math.floor)
   raw.map((r, i) => [r - counts[i], i]).sort((a, b) => b[0] - a[0])
@@ -54,13 +52,12 @@ export default function NetworkFountain({ counts, network, people }) {
   const [level, setLevel] = useState(null)
   const [discom, setDiscom] = useState(null)
   const owners = dotOwners(network, DOTS_PER_ROW * 2)
-  const colorOf = Object.fromEntries(network.map((d) => [d.discom, d.color]))
   const focus = discom && network.find((d) => d.discom === discom)
-  const fanCount = { zones: Math.min(counts.zones || 0, 40), circles: Math.min(counts.circles || 0, 40), sections: DOTS_PER_ROW }
+  const fanCount = { zones: counts.zones, circles: counts.circles, sections: DOTS_PER_ROW }
   const dim = (k) => (level && level !== k ? 'dim' : '')
   const hover = (k) => ({ onMouseEnter: () => setLevel(k), onMouseLeave: () => setLevel(null), onFocus: () => setLevel(k), onBlur: () => setLevel(null) })
   const dotX = range(FAN.sections.from, FAN.sections.to, DOTS_PER_ROW)
-  const activeShare = people.active != null && people.consumers ? (people.active / people.consumers) * 100 : 0
+  const activeShare = people && people.active != null && people.consumers ? (people.active / people.consumers) * 100 : 0
 
   return (
     <section className="nf" aria-label="Network at a glance">
@@ -85,7 +82,7 @@ export default function NetworkFountain({ counts, network, people }) {
 
       {/* centre: the fountain */}
       <div className="nf-stage">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${formatNumber(counts.discom)} DISCOMs, ${counts.zones} zones, ${counts.circles} circles, ${formatNumber(counts.sections)} sections`}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${counts.discom} DISCOMs, ${counts.zones} zones, ${counts.circles} circles, ${formatNumber(counts.sections)} sections`}>
           <defs>
             <linearGradient id="nfArc" gradientUnits="userSpaceOnUse" x1="0" y1={ARC.cy - ARC.ry} x2="0" y2={ARC.cy}>
               <stop offset="0" stopColor={KPI_COLORS.discom} stopOpacity=".95" />
@@ -156,7 +153,7 @@ export default function NetworkFountain({ counts, network, people }) {
           {/* section dots, coloured by DISCOM, in two rows */}
           <g className={`nf-dots ${dim('sections')}`}>
             {owners.map((d, i) => (
-              <circle key={i} cx={dotX[Math.floor(i / 2)]} cy={i % 2 ? 440 : 421} r="5.5" fill={colorOf[d]}
+              <circle key={i} cx={dotX[Math.floor(i / 2)]} cy={i % 2 ? 440 : 421} r="5.5" fill={DISCOM_COLORS[d]}
                 className={discom && discom !== d ? 'off' : ''} />
             ))}
           </g>
@@ -188,7 +185,7 @@ export default function NetworkFountain({ counts, network, people }) {
             <ellipse cx={CX - 14} cy={TOP - 34} rx="30" ry="12" fill="#fff" opacity=".7" />
             <g transform={`translate(${CX - 12} ${TOP - 50}) scale(1.2)`} className="nf-top-glyph">{ICONS.building}</g>
             <text x={CX} y={TOP - 6} textAnchor="middle" className="nf-top-label">DISCOM</text>
-            <text x={CX} y={TOP + 26} textAnchor="middle" className="nf-top-value">{formatNumber(counts.discom)}</text>
+            <text x={CX} y={TOP + 26} textAnchor="middle" className="nf-top-value">{counts.discom}</text>
             <rect x={CX - 24} y={TOP + 34} width="48" height="18" rx="9" className="nf-top-chip" />
             <text x={CX} y={TOP + 47} textAnchor="middle" className="nf-top-tag">Total</text>
           </g>
@@ -197,27 +194,29 @@ export default function NetworkFountain({ counts, network, people }) {
 
       {/* right: people, and DISCOM legend that drives the dots */}
       <aside className="nf-side">
-        <dl className="nf-people">
-          <div>
-            <dt>{ICONS.consumers}Total consumers</dt>
-            <dd>{formatNumber(people.consumers)}</dd>
-          </div>
-          <div>
-            <dt>{ICONS.active}Active members</dt>
-            <dd>{formatNumber(people.active)}{people.active != null && <small>{activeShare.toFixed(1)}%</small>}</dd>
-            <span className="nf-meter"><i style={{ width: `${activeShare}%` }} /></span>
-          </div>
-        </dl>
+        {people && (
+          <dl className="nf-people">
+            <div>
+              <dt>{ICONS.consumers}Total consumers{people.sample && <span className="nf-tag">Sample</span>}</dt>
+              <dd>{formatNumber(people.consumers)}</dd>
+            </div>
+            <div>
+              <dt>{ICONS.active}Active members</dt>
+              <dd>{formatNumber(people.active)}{people.active != null && <small>{activeShare.toFixed(1)}%</small>}</dd>
+              <span className="nf-meter"><i style={{ width: `${activeShare}%` }} /></span>
+            </div>
+          </dl>
+        )}
         <ul className="nf-legend" aria-label="DISCOMs">
           {network.map((d) => (
-            <li key={d.discom} style={{ '--c': d.color }} className={discom === d.discom ? 'on' : ''}
+            <li key={d.discom} style={{ '--c': DISCOM_COLORS[d.discom] }} className={discom === d.discom ? 'on' : ''}
               tabIndex={0} onMouseEnter={() => setDiscom(d.discom)} onMouseLeave={() => setDiscom(null)} onFocus={() => setDiscom(d.discom)} onBlur={() => setDiscom(null)}>
               <i />{d.discom}<span>{formatNumber(d.sections)}</span>
             </li>
           ))}
         </ul>
         <p className="nf-note">
-          {focus ? <><b style={{ color: focus.color }}>{focus.discom}</b>: {focus.zones ? `${focus.zones} zones · ` : ''}{focus.circles} circles · {formatNumber(focus.sections)} sections</>
+          {focus ? <><b style={{ color: DISCOM_COLORS[focus.discom] }}>{focus.discom}</b>: {focus.zones} zones · {focus.circles} circles · {formatNumber(focus.sections)} sections</>
             : 'Hover a DISCOM to see its sections'}
         </p>
       </aside>
