@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ICONS } from '@/components/icons/Icons.jsx'
 import { ymd } from '@/api/area.js'
-import { formatNumber } from '@/utils/format.js'
+import { formatNumber, formatUse } from '@/utils/format.js'
 import './AreaSearch.css'
 
 const DAY = 864e5
@@ -160,7 +160,7 @@ function LoadArt() {
   )
 }
 
-const dayName = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short' })
+const dayShort = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 const dayLong = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 // a smooth line through points [[x, y]] (Catmull-Rom turned into curves)
 const smooth = (p) => p.map(([x, y], i) => {
@@ -169,62 +169,68 @@ const smooth = (p) => p.map(([x, y], i) => {
   return `C${x1 + (x - x0) / 6} ${y1 + (y - y0) / 6} ${x - (x3 - x1) / 6} ${y - (y3 - y1) / 6} ${x} ${y}`
 }).join('')
 
-// Demand, real figures: meters over contract demand in all circles, each of the last 7 days.
-// Dashed line = the 7-day average; days above it are marked in the warm colour; yesterday's figure is written.
+// Demand, from the database: meters over contract demand in all circles, on the 7 latest days with readings.
+// The scale leaves room below the lowest day (one and a half times the spread), so a small change looks small
+// and a big one big. Every day's count is written; the dashed line is the average and days above it are warm.
 function DemandTrend({ data }) {
   const vals = data.days.map((d) => d.total)
   const avg = vals.reduce((t, v) => t + v, 0) / vals.length
-  // scaled between the lowest and highest day, so day-to-day change is visible
-  const lo = Math.min(...vals), hi = Math.max(...vals)
-  const pad = Math.max((hi - lo) * 0.25, 1)
-  const y = (v) => 100 - ((v - lo + pad) / (hi - lo + 2 * pad)) * 72
-  const pts = vals.map((v, i) => [18 + i * 66, Math.round(y(v) * 10) / 10])
+  const max = Math.max(...vals), min = Math.min(...vals)
+  const spread = Math.max(max - min, max * 0.05)
+  const lo = Math.max(0, min - spread * 1.5), hi = max + spread * 0.1
+  const y = (v) => 100 - ((v - lo) / (hi - lo)) * 70
+  const step = 396 / (vals.length - 1)
+  const pts = vals.map((v, i) => [18 + i * step, Math.round(y(v) * 10) / 10])
   const line = smooth(pts)
   const last = data.days.at(-1)
   const ya = y(avg)
   return (
-    <svg className="as-art data" viewBox="0 0 432 128" role="img" aria-label={`Meters over contract demand, last 7 days. Yesterday ${last.total}, 7-day average ${Math.round(avg)}.`}>
+    <svg className="as-art data" viewBox="0 0 432 128" role="img" aria-label={`Meters over contract demand, ${vals.length} days up to ${dayLong(last.date)}: ${vals.map(formatNumber).join(', ')}. Average ${formatNumber(Math.round(avg))}.`}>
       <defs><linearGradient id="as-dmd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5a7fb0" stopOpacity=".2" /><stop offset="1" stopColor="#5a7fb0" stopOpacity="0" /></linearGradient></defs>
-      <text x="0" y="11" className="as-art-cap">Meters over demand · 7 days</text>
+      <text x="0" y="11" className="as-art-cap">Meters over demand · {vals.length} days</text>
       <text x="432" y="11" textAnchor="end" className="as-art-t">- - avg {formatNumber(Math.round(avg))}</text>
       <path d={`${line}L${pts.at(-1)[0]} 100L${pts[0][0]} 100Z`} fill="url(#as-dmd)" className="as-art-fill" />
+      <path d="M0 100H432" className="as-art-base" />
       <path d={`M0 ${ya}H432`} className="as-art-limit" />
       <path d={line} className="as-art-line" />
       {pts.map(([px, py], i) => (
-        <g key={i} className="as-art-pt" style={{ '--i': i }}>
+        <g key={data.days[i].date} className="as-art-pt" style={{ '--i': i }}>
           <circle cx={px} cy={py} r={i === pts.length - 1 ? 4.5 : 3.5} className={vals[i] > avg ? 'hot' : ''}><title>{`${dayLong(data.days[i].date)}: ${formatNumber(vals[i])} meters`}</title></circle>
-          <text x={px} y="122" textAnchor="middle" className={`as-art-day ${i === pts.length - 1 ? 'now' : ''}`}>{dayName(data.days[i].date)}</text>
+          <text x={px} y={py - 8} textAnchor="middle" className={`as-art-num ${vals[i] > avg ? 'hot' : ''}`}>{formatNumber(vals[i])}</text>
+          <text x={px} y="122" textAnchor="middle" className={`as-art-day ${i === pts.length - 1 ? 'now' : ''}`}>{dayShort(data.days[i].date)}</text>
         </g>
       ))}
-      <text x={pts.at(-1)[0] + 4} y={pts.at(-1)[1] - 10} textAnchor="end" className={`as-art-val ${last.total > avg ? 'hot' : ''}`}>{formatNumber(last.total)}</text>
     </svg>
   )
 }
 
-// Load, real figures: yesterday's consumption per consumer in each circle. Dashed line = the average over all
-// circles; circles above it are in the warm colour; the highest is named.
+// Load, from the database: consumption per consumer in each circle on the latest day with readings,
+// highest first. Each bar has its figure; the dashed line is the average over all circles; circles above it are
+// in the warm colour. The highest and the lowest circle are named.
 function LoadByCircle({ data }) {
   const list = data.circles
-  if (!list.length) return <LoadArt />
-  const top = Math.max(...list.map((c) => c.avg), data.avg) * 1.1
-  const h = (v) => (v / top) * 76
+  const top = Math.max(...list.map((c) => c.avg), data.avg) * 1.2
+  const h = (v) => (v / top) * 72
   const slot = 432 / list.length, w = Math.min(30, slot * 0.62)
-  const best = list.reduce((a, b) => (b.avg > a.avg ? b : a))
-  const bi = list.indexOf(best)
   const ya = 104 - h(data.avg)
-  const name = best.name.replace(/^BANGALORE /, 'BLR ')
+  const short = (n) => String(n).replace(/^BANGALORE /, 'BLR ')
+  const cx = (i) => Math.min(Math.max(i * slot + slot / 2, 40), 392)
   return (
-    <svg className="as-art load data" viewBox="0 0 432 128" role="img" aria-label={`Consumption per consumer by circle, ${dayLong(data.date)}. Average ${formatNumber(Math.round(data.avg))}. Highest ${best.name}.`}>
-      <text x="0" y="11" className="as-art-cap">Use per consumer · circles</text>
-      <text x="432" y="11" textAnchor="end" className="as-art-t">- - avg {formatNumber(Math.round(data.avg))}</text>
-      <text x="0" y="122" className="as-art-day">{dayLong(data.date)}</text>
+    <svg className="as-art load data" viewBox="0 0 432 128" role="img" aria-label={`Consumption per consumer by circle, ${dayLong(data.date)}: ${list.map((c) => `${c.name} ${formatUse(c.avg)}`).join(', ')}. Average ${formatUse(data.avg)}.`}>
+      <text x="0" y="11" className="as-art-cap">Use per consumer · {dayLong(data.date)}</text>
+      <text x="432" y="11" textAnchor="end" className="as-art-t">- - avg {formatUse(data.avg)}</text>
+      <path d="M0 104H432" className="as-art-base" />
       {list.map((c, i) => (
-        <rect key={c.name} x={i * slot + (slot - w) / 2} y={104 - h(c.avg)} width={w} height={h(c.avg)} rx="4" className={`as-art-bar ${c.avg > data.avg ? 'hi' : ''}`} style={{ '--i': i }}>
-          <title>{`${c.name}: ${formatNumber(Math.round(c.avg))} per consumer`}</title>
-        </rect>
+        <g key={c.name}>
+          <rect x={i * slot + (slot - w) / 2} y={104 - h(c.avg)} width={w} height={h(c.avg)} rx="4" className={`as-art-bar ${c.avg > data.avg ? 'hi' : ''}`} style={{ '--i': i }}>
+            <title>{`${c.name}: ${formatUse(c.avg)} per consumer · ${formatNumber(c.meters)} consumers`}</title>
+          </rect>
+          {slot >= 30 && <text x={i * slot + slot / 2} y={104 - h(c.avg) - 5} textAnchor="middle" className={`as-art-num ${c.avg > data.avg ? 'hot' : ''}`}>{formatUse(c.avg)}</text>}
+        </g>
       ))}
       <path d={`M0 ${ya}H432`} className="as-art-avg" />
-      <text x={Math.min(Math.max(bi * slot + slot / 2, 130), 392)} y="122" textAnchor="middle" className="as-art-val hot">{name}</text>
+      <text x={cx(0)} y="122" textAnchor="middle" className="as-art-val hot">{short(list[0].name)}</text>
+      {list.length > 1 && <text x={cx(list.length - 1)} y="122" textAnchor="middle" className="as-art-day now">{short(list.at(-1).name)}</text>}
     </svg>
   )
 }

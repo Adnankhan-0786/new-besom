@@ -172,3 +172,4 @@
   .cs-form { margin-top: 12px; gap: 10px 14px; padding-top: 12px; padding-bottom: 14px; }
   .cs-wave { max-height: 84px; }
 }
+.cs-wave-t.end { text-anchor: end; }

@@ -24,6 +24,36 @@ const netDay = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { we
 const SUPPLY = wave(0, 184)
 const RESTORED = wave(276, 460)
 
+// From the database: power failures and restorations over all consumers on one day. The supply wave stops at the
+// failure; the green wave after it is as long as the share of failures restored, and what is left is the red
+// dashed line of supply not back yet.
+function NetworkWave({ data }) {
+  const { failures, restored } = data
+  const share = failures ? Math.min(restored / failures, 1) : 1
+  const pending = Math.max(failures - restored, 0)
+  const end = 190 + 270 * share
+  const pct = failures ? Math.round(share * 100) : null
+  return (
+    <svg className="cs-wave data" viewBox="0 0 460 120" role="img"
+      aria-label={`All consumers, ${netDay(data.date)}: ${failures} power failures, ${restored} restored${pct != null ? ` (${pct}%)` : ''}${pending ? `, ${pending} not restored` : ''}.`}>
+      <defs>
+        <linearGradient id="cs-wave-a" x1="0" x2="1"><stop offset="0" stopColor="#5a7fb0" stopOpacity="0" /><stop offset="1" stopColor="#5a7fb0" /></linearGradient>
+      </defs>
+      <text x="0" y="10" className="cs-wave-cap">All consumers · {netDay(data.date)}</text>
+      <path d="M0 64H460" className="cs-wave-axis" />
+      <path d={wave(0, 150, 64, 22)} className="cs-wave-on" stroke="url(#cs-wave-a)" />
+      <path d="M150 64H190" className="cs-wave-off" />
+      {share > 0 && <path d={wave(190, end, 64, 22)} className="cs-wave-back" />}
+      {pending > 0 && <path d={`M${end} 64H460`} className="cs-wave-off" />}
+      <circle cx="150" cy="64" r="5" className="cs-wave-dot fail" />
+      {share > 0 && <circle cx="190" cy="64" r="5" className="cs-wave-dot ok" />}
+      <text x="150" y="32" className="cs-wave-t fail">{formatNumber(failures)} failures</text>
+      <text x={Math.max((190 + end) / 2, 236)} y="110" className="cs-wave-t ok">{formatNumber(restored)} restored{pct != null ? ` · ${pct}%` : ''}</text>
+      {pending > 0 && <text x="460" y="32" textAnchor="end" className="cs-wave-t fail end">{formatNumber(pending)} not restored</text>}
+    </svg>
+  )
+}
+
 // Search by account ID or meter serial number, for a period.
 // Calls onAnalyse({ accountId, meterNo, from, to }) with the dates as 'YYYY-MM-DD'.
 // compact: after a result, only the form shows, as a slim bar, so the result gets the screen.
@@ -56,20 +86,21 @@ export default function ConsumerSearch({ initial, busy, onAnalyse, compact, netw
           <h1 id="cs-title" className="cs-title">Consumer Data</h1>
           <p className="cs-lead">Meter events, failures and restorations, day by day, for any period.</p>
         </div>
-        <svg className={`cs-wave ${network ? 'data' : ''}`} viewBox="0 0 460 120" {...(network ? { role: 'img', 'aria-label': `All consumers, ${netDay(network.date)}: ${network.failures} power failures, ${network.restored} restored.` } : { 'aria-hidden': true })}>
-          <defs>
-            <linearGradient id="cs-wave-a" x1="0" x2="1"><stop offset="0" stopColor="#5a7fb0" stopOpacity="0" /><stop offset="1" stopColor="#5a7fb0" /></linearGradient>
-          </defs>
-          <path d="M0 60H460" className="cs-wave-axis" />
-          <path d={SUPPLY} className="cs-wave-on" stroke="url(#cs-wave-a)" />
-          <path d="M184 60H276" className="cs-wave-off" />
-          <circle cx="184" cy="60" r="5" className="cs-wave-dot fail" />
-          <circle cx="276" cy="60" r="5" className="cs-wave-dot ok" />
-          <path d={RESTORED} className="cs-wave-back" />
-          {network && <text x="0" y="10" className="cs-wave-cap">All consumers · {netDay(network.date)}</text>}
-          <text x="230" y={network ? 30 : 44} className="cs-wave-t fail">{network ? `${formatNumber(network.failures)} failures` : 'failure'}</text>
-          <text x="230" y={network ? 102 : 90} className="cs-wave-t ok">{network ? `${formatNumber(network.restored)} restored ↗` : 'restored ↗'}</text>
-        </svg>
+        {network ? <NetworkWave data={network} /> : (
+          <svg className="cs-wave" viewBox="0 0 460 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="cs-wave-a" x1="0" x2="1"><stop offset="0" stopColor="#5a7fb0" stopOpacity="0" /><stop offset="1" stopColor="#5a7fb0" /></linearGradient>
+            </defs>
+            <path d="M0 60H460" className="cs-wave-axis" />
+            <path d={SUPPLY} className="cs-wave-on" stroke="url(#cs-wave-a)" />
+            <path d="M184 60H276" className="cs-wave-off" />
+            <circle cx="184" cy="60" r="5" className="cs-wave-dot fail" />
+            <circle cx="276" cy="60" r="5" className="cs-wave-dot ok" />
+            <path d={RESTORED} className="cs-wave-back" />
+            <text x="230" y="44" className="cs-wave-t fail">failure</text>
+            <text x="230" y="90" className="cs-wave-t ok">restored ↗</text>
+          </svg>
+        )}
       </div>
 
       <form className="cs-form" onSubmit={submit} noValidate>
