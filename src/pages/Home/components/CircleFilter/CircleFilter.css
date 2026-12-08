@@ -1,4 +1,4 @@
-/* clickable DISCOM chips; each chip's colour is also the legend */
+/* clickable circle chips; each chip's colour is also the legend */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
   display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px;

@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import db
 from .config import get_settings
-from .routers import area, consumer, health
+from .routers import area, consumer, health, home
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -31,3 +31,4 @@ if get_settings().cors_origins:
 app.include_router(health.router)
 app.include_router(consumer.router)
 app.include_router(area.router)
+app.include_router(home.router)
