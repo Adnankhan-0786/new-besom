@@ -1,5 +1,5 @@
 """Home page:
-GET /api/home/network     totals and one row per division (subdivisions, consumers, meters)
+GET /api/home/network     totals (DISCOMs, zones, circles, sections, consumers) and one row per circle
 GET /api/home/reporting   meters that sent a load profile, per day, for the last few days (default 14 up to yesterday)
 GET /api/home/active      active members: consumers whose meter sent a load profile on one day (default yesterday)
 """

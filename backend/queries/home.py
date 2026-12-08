@@ -1,29 +1,60 @@
 """SQL for the Home page. Everything comes from the same two tables as the other pages:
 
-KR_CONSUMER_MTR_MASTER  one row per consumer meter (CIRCLE, DIVISION, SUBDIVISION, ACCOUNT_ID, METER_SERIALNO ...)
+KR_CONSUMER_MTR_MASTER  one row per consumer meter (CIRCLE, ACCOUNT_ID, METER_SERIALNO ...)
 CISADM.MDM_LP           load profile per meter per day (DAYPROFILE_DATE)
 
-Only rows with a circle, division and subdivision are counted, the same rows the other pages can filter on.
+Hierarchy on the Home page: DISCOM > Zone > Circle > Section. Only rows with a circle are counted.
 """
 
-# Size of the network, one row per division: how many subdivisions, consumers (accounts) and meters it has.
-# The page adds these up per circle and overall.
-NETWORK_BY_DIVISION = """
-    SELECT CIRCLE, DIVISION,
-        COUNT(DISTINCT SUBDIVISION) SUBDIVISIONS,
-        COUNT(DISTINCT ACCOUNT_ID) CONSUMERS,
-        COUNT(DISTINCT METER_SERIALNO) METERS
-    FROM KR_CONSUMER_MTR_MASTER
-    WHERE CIRCLE IS NOT NULL AND DIVISION IS NOT NULL AND SUBDIVISION IS NOT NULL
-    GROUP BY CIRCLE, DIVISION
-    ORDER BY CIRCLE, DIVISION
+# The master table's columns, to find which name it uses for DISCOM, zone and section.
+MASTER_COLUMNS = """
+    SELECT COLUMN_NAME FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = 'KR_CONSUMER_MTR_MASTER'
 """
 
-# The exact totals (an account or meter listed under two divisions is counted once here).
-NETWORK_TOTALS = """
-    SELECT COUNT(DISTINCT ACCOUNT_ID) CONSUMERS, COUNT(DISTINCT METER_SERIALNO) METERS
+# Names tried, in order, for each level of the hierarchy. The first one the table has is used.
+# Only names from these lists ever go into the SQL below.
+LEVEL_COLUMNS = {
+    "discom": ["DISCOM", "DISCOM_NAME", "DISCOM_CODE", "COMPANY"],
+    "zone": ["ZONE", "ZONE_NAME", "ZONE_CODE"],
+    "section": ["SECTION", "SECTION_NAME", "SECTION_CODE", "SUBDIVISION"],
+}
+
+
+def network_by_circle(discom: str | None, zone: str | None, section: str) -> str:
+    """One row per circle (with its DISCOM and zone when the table has them): how many sections and consumers.
+    The column names come from LEVEL_COLUMNS only."""
+    d = f"MAX({discom})" if discom else "NULL"
+    z = f"MAX({zone})" if zone else "NULL"
+    return f"""
+    SELECT {d} DISCOM, {z} ZONE, CIRCLE,
+        COUNT(DISTINCT {section}) SECTIONS,
+        COUNT(DISTINCT ACCOUNT_ID) CONSUMERS
     FROM KR_CONSUMER_MTR_MASTER
-    WHERE CIRCLE IS NOT NULL AND DIVISION IS NOT NULL AND SUBDIVISION IS NOT NULL
+    WHERE CIRCLE IS NOT NULL
+    GROUP BY CIRCLE
+    """
+
+
+def network_totals(discom: str | None, zone: str | None, section: str) -> str:
+    """The exact totals over the whole table (a section or consumer listed twice is counted once)."""
+    d = f"COUNT(DISTINCT {discom})" if discom else "NULL"
+    z = f"COUNT(DISTINCT {zone})" if zone else "NULL"
+    return f"""
+    SELECT {d} DISCOMS, {z} ZONES, COUNT(DISTINCT CIRCLE) CIRCLES,
+        COUNT(DISTINCT {section}) SECTIONS, COUNT(DISTINCT ACCOUNT_ID) CONSUMERS
+    FROM KR_CONSUMER_MTR_MASTER
+    WHERE CIRCLE IS NOT NULL
+    """
+
+
+# When the master table has no DISCOM column: each circle's DISCOM as the load profile names it
+# (MDM_LP.DISCOM) on one day. Bound twice for dates stored with the year as 0026 and as 2026.
+CIRCLE_DISCOM = """
+    SELECT /*+ PARALLEL*/ MST.CIRCLE, MAX(LP.DISCOM) DISCOM
+    FROM KR_CONSUMER_MTR_MASTER MST
+    INNER JOIN CISADM.MDM_LP LP ON LP.METERNO = MST.METER_SERIALNO
+    WHERE LP.DAYPROFILE_DATE IN (:date_short, :date_full) AND MST.CIRCLE IS NOT NULL
+    GROUP BY MST.CIRCLE
 """
 
 # Meters that sent a load profile, per day, for a run of days: how many of the master table's meters have
@@ -42,7 +73,7 @@ REPORTING_BY_DAY = """
           AND EXISTS (
               SELECT 1 FROM KR_CONSUMER_MTR_MASTER MST
               WHERE MST.METER_SERIALNO = LP.METERNO
-                AND MST.CIRCLE IS NOT NULL AND MST.DIVISION IS NOT NULL AND MST.SUBDIVISION IS NOT NULL
+                AND MST.CIRCLE IS NOT NULL
           )
     )
     GROUP BY DAY
@@ -53,7 +84,7 @@ REPORTING_BY_DAY = """
 ACTIVE_CONSUMERS = """
     SELECT /*+ PARALLEL*/ COUNT(DISTINCT MST.ACCOUNT_ID) CONSUMERS
     FROM KR_CONSUMER_MTR_MASTER MST
-    WHERE MST.CIRCLE IS NOT NULL AND MST.DIVISION IS NOT NULL AND MST.SUBDIVISION IS NOT NULL
+    WHERE MST.CIRCLE IS NOT NULL
       AND EXISTS (
           SELECT 1 FROM CISADM.MDM_LP LP
           WHERE LP.METERNO = MST.METER_SERIALNO

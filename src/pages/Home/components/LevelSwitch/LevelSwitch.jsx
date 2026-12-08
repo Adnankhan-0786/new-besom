@@ -1,7 +1,7 @@
 // Labels for the counting units a chart can switch between.
-export const LEVELS = { meters: 'Meters', consumers: 'Consumers', subdivisions: 'Subdivisions', divisions: 'Divisions' }
+export const LEVELS = { sections: 'Sections', circles: 'Circles', zones: 'Zones' }
 
-// Switch between counting units, e.g. Meters / Subdivisions.
+// Switch between counting units, e.g. Sections / Circles.
 export default function LevelSwitch({ value, options, onChange, label }) {
   return (
     <div className="seg-ctl" role="group" aria-label={label}>

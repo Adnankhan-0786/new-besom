@@ -1,30 +1,52 @@
 // Home page data, all from the database (backend/queries/home.py):
-//   GET /api/home/network    totals and one row per division (subdivisions, consumers, meters)
+//   GET /api/home/network    totals and one row per circle (its DISCOM, zone, sections, consumers)
 //   GET /api/home/reporting  meters that sent a load profile, per day
 //   GET /api/home/active     active members: consumers whose meter sent a load profile on one day
 import { call, ymd } from '@/api/area.js'
-import { AREA_COLORS, AREA_OTHER } from '@/config/chartColors.js'
+import { DISCOM_COLORS, AREA_COLORS, AREA_OTHER } from '@/config/chartColors.js'
 
 const DAY = 864e5
 const yesterday = () => ymd(Date.now() - DAY)
-const sum = (rows, k) => rows.reduce((t, r) => t + r[k], 0)
+const OTHER = 'Other' // circles whose DISCOM is not known
 
-// -> { totals: { circles, divisions, subdivisions, consumers, meters },
-//      circles: [{ name, color, divisions, subdivisions, consumers, meters }],
-//      divisions: [{ name, circle, color, subdivisions, consumers, meters }] }
-// Each circle keeps one colour by its place in the list (the 13th and later share the grey "other" colour).
+// Adds up rows by one key: [{ name, circles, sections, consumers, zones: Set }]
+function groupBy(rows, key) {
+  const out = new Map()
+  for (const r of rows) {
+    const name = r[key] || OTHER
+    const g = out.get(name) || { name, circles: 0, sections: 0, consumers: 0, zoneSet: new Set(), discom: r.discom || OTHER }
+    g.circles += 1
+    g.sections += r.sections
+    g.consumers += r.consumers
+    if (r.zone) g.zoneSet.add(r.zone)
+    out.set(name, g)
+  }
+  return [...out.values()].sort((a, b) => b.sections - a.sections)
+}
+
+// -> { counts: { discom, zones, circles, sections } (null = the table has no such column),
+//      consumers,
+//      network: [{ discom, color, zones, circles, sections, consumers }]  one per DISCOM
+//      zones:   [{ zone, discom, color, circles, sections }]               one per zone, or per circle when there are no zones
+//      zoneLevel: 'zone' | 'circle' }
 export async function getHomeNetwork() {
-  const { totals, divisions } = await call('/api/home/network')
-  const names = [...new Set(divisions.map((d) => d.circle))]
-  const color = new Map(names.map((n, i) => [n, AREA_COLORS[i] ?? AREA_OTHER]))
-  const circles = names.map((name) => {
-    const rows = divisions.filter((d) => d.circle === name)
-    return { name, color: color.get(name), divisions: rows.length, subdivisions: sum(rows, 'subdivisions'), consumers: sum(rows, 'consumers'), meters: sum(rows, 'meters') }
-  })
+  const { totals, circles } = await call('/api/home/network')
+  const discoms = groupBy(circles, 'discom')
+  const color = new Map(discoms.map((d, i) => [d.name, DISCOM_COLORS[d.name] ?? AREA_COLORS[i] ?? AREA_OTHER]))
+  const network = discoms.map((d) => ({ discom: d.name, color: color.get(d.name), zones: d.zoneSet.size, circles: d.circles, sections: d.sections, consumers: d.consumers }))
+
+  const hasZones = circles.some((c) => c.zone)
+  const zones = hasZones
+    ? groupBy(circles, 'zone').map((z) => ({ zone: z.name, discom: z.discom, color: color.get(z.discom), circles: z.circles, sections: z.sections }))
+    : circles.map((c) => ({ zone: c.circle, discom: c.discom || OTHER, color: color.get(c.discom || OTHER), circles: 1, sections: c.sections }))
+        .sort((a, b) => b.sections - a.sections)
+
   return {
-    totals,
-    circles,
-    divisions: divisions.map((d) => ({ ...d, name: d.division, color: color.get(d.circle) })),
+    counts: { discom: totals.discoms, zones: totals.zones, circles: totals.circles, sections: totals.sections },
+    consumers: totals.consumers,
+    network,
+    zones,
+    zoneLevel: hasZones ? 'zone' : 'circle',
   }
 }
 
