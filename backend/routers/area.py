@@ -2,9 +2,10 @@
 GET /api/hierarchy        circles, divisions and subdivisions for the filters
 GET /api/demand/daily     Datvis query 5 for one date (meters over contract demand per subdivision)
 GET /api/load/daily       Datvis query 6 for one date (consumers and total consumption per subdivision)
+GET /api/demand/trend     query 5 over all circles, one total per day, for the last few days (default 7 up to yesterday)
 """
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -59,5 +60,19 @@ def load_daily(
 ):
     try:
         return area_service.load_daily(*_checked(date_, circle, division, subdivision))
+    except DatabaseError as e:
+        raise HTTPException(503, str(e)) from e
+
+
+@router.get("/demand/trend")
+def demand_trend(
+    days: int = Query(7, ge=2, le=31, description="How many days"),
+    end: date | None = Query(None, description="Last day, YYYY-MM-DD (default yesterday)"),
+):
+    end = end or date.today() - timedelta(days=1)
+    if end > date.today():
+        raise HTTPException(422, "The date cannot be in the future.")
+    try:
+        return area_service.demand_trend(end, days)
     except DatabaseError as e:
         raise HTTPException(503, str(e)) from e

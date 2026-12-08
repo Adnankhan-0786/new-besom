@@ -17,6 +17,8 @@ class DatabaseError(Exception):
 
 
 def _code(e: Exception) -> str:
+    if isinstance(e, OSError):  # the server name could not be found or the network refused the connection
+        return "network error"
     err = e.args[0] if e.args else None
     return getattr(err, "full_code", "") or "unknown error"
 
@@ -24,7 +26,7 @@ def _code(e: Exception) -> str:
 def _get_pool():
     global _pool
     if _pool is None:
-        import oracledb  # imported here, so sample mode runs even without it
+        import oracledb
 
         s = get_settings()
         if not (s.oracle_user and s.oracle_password and s.oracle_dsn):
@@ -36,7 +38,7 @@ def _get_pool():
                 getmode=oracledb.POOL_GETMODE_TIMEDWAIT, wait_timeout=10000,
             )
             log.info("Oracle pool ready")
-        except oracledb.Error as e:
+        except (oracledb.Error, OSError) as e:
             log.error("Could not create the Oracle pool: %s", e)
             raise DatabaseError(f"Could not connect to the database ({_code(e)}). The backend window has the details.") from e
     return _pool
@@ -49,7 +51,7 @@ def connection():
     pool = _get_pool()
     try:
         conn = pool.acquire()
-    except oracledb.Error as e:
+    except (oracledb.Error, OSError) as e:  # OSError: e.g. the host in ORACLE_DSN cannot be found
         log.error("Could not get a connection: %s", e)
         raise DatabaseError(f"Could not connect to the database ({_code(e)}). The backend window has the details.") from e
     conn.call_timeout = get_settings().query_timeout_seconds * 1000

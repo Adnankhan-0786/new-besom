@@ -38,13 +38,22 @@ export default function ChartCard({ icon, badge, title, subtitle, legend, action
   )
 }
 
+// Long tables (real data can have hundreds of rows) show the first TABLE_ROWS, with "Show all" under them.
+const TABLE_ROWS = 10
 function DataTable({ columns, rows }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? rows : rows.slice(0, TABLE_ROWS)
   return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <thead><tr>{columns.map((c, i) => <th key={c} className={i ? 'num' : ''}>{c}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={j ? 'num' : ''}>{v}</td>)}</tr>)}</tbody>
-      </table>
-    </div>
+    <>
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead><tr>{columns.map((c, i) => <th key={c} className={i ? 'num' : ''}>{c}</th>)}</tr></thead>
+          <tbody>{shown.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={j ? 'num' : ''}>{v}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      {rows.length > TABLE_ROWS && (
+        <button type="button" className="ghost-btn show-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length} rows`}</button>
+      )}
+    </>
   )
 }

@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { ICONS } from '@/components/icons/Icons.jsx'
 import { ymd } from '@/api/area.js'
+import { formatNumber } from '@/utils/format.js'
 import './AreaSearch.css'
 
 const DAY = 864e5
-const STRIP = 4 // days shown at a time, newest on the right; the arrows slide them a day at a time
+const STRIP = 7 // days shown at a time, newest on the right; the arrows slide them a day at a time
 const part = (d, o) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', o)
 
 // Search by Circle / Division / Subdivision for one date (the Datvis area queries take one date).
 // Calls onAnalyse({ circle, division, subdivision, date: 'YYYY-MM-DD' }); an empty level means "all".
-// art: 'demand' or 'load', the drawing at the top right (decoration only).
-export default function AreaSearch({ id, kicker, title, lead, points, art, hierarchy, busy, onAnalyse }) {
+// art: 'demand' or 'load', the drawing at the top right. artData: its figures (src/api/snapshot.js);
+// until they arrive, or if they fail, the drawing is plain decoration.
+// compact: after a result, only the form shows, as a slim bar, so the result gets the screen.
+export default function AreaSearch({ id, kicker, title, lead, art, artData, hierarchy, busy, onAnalyse, compact }) {
   const [circle, setCircle] = useState('')
   const [division, setDivision] = useState('')
   const [subdivision, setSubdivision] = useState('')
@@ -58,15 +61,14 @@ export default function AreaSearch({ id, kicker, title, lead, points, art, hiera
   )
 
   return (
-    <section className="as" aria-labelledby={id}>
+    <section className={`as ${compact ? 'compact' : ''}`} aria-labelledby={id}>
       <div className="as-hero">
         <div className="as-intro">
           <p className="as-kicker">{ICONS.pulse}<span>{kicker}</span></p>
           <h1 id={id} className="as-title">{title}</h1>
           <p className="as-lead">{lead}</p>
-          <ul className="as-points">{points.map((p) => <li key={p.label} style={{ '--dot': p.color }}>{p.label}</li>)}</ul>
         </div>
-        {art === 'demand' ? <DemandArt /> : <LoadArt />}
+        {art === 'demand' ? (artData ? <DemandTrend data={artData} /> : <DemandArt />) : (artData ? <LoadByCircle data={artData} /> : <LoadArt />)}
       </div>
 
       <form className="as-form" onSubmit={submit} noValidate>
@@ -82,13 +84,12 @@ export default function AreaSearch({ id, kicker, title, lead, points, art, hiera
             <button type="button" className="as-arrow" onClick={() => slide(1)} aria-label="Earlier day" title="Earlier day">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
             </button>
-            <div className={`as-days ${dir}`} key={back} role="radiogroup" aria-label="Date">
+            <div className={`as-days ${dir}`} key={back} role="radiogroup" aria-label="Date" style={{ '--n': STRIP }}>
               {days.map((d, i) => (
                 <button key={d} type="button" role="radio" aria-checked={date === d} className="as-dayc" style={{ '--i': i }} onClick={() => setDate(d)}
-                  aria-label={part(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
-                  <small>{d === yesterday ? 'Yesterday' : part(d, { weekday: 'short' })}</small>
-                  <b>{part(d, { day: 'numeric' })}</b>
-                  <span>{part(d, { month: 'short', year: d.slice(0, 4) === yesterday.slice(0, 4) ? undefined : '2-digit' })}</span>
+                  aria-label={part(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} title={d === yesterday ? 'Yesterday (latest day)' : undefined}>
+                  <small>{part(d, { weekday: 'short' })}</small>
+                  <b>{part(d, { day: 'numeric', month: 'short', year: d.slice(0, 4) === yesterday.slice(0, 4) ? undefined : '2-digit' })}</b>
                 </button>
               ))}
             </div>
@@ -155,6 +156,75 @@ function LoadArt() {
       <text x="4" y={112 - avg - 6} className="as-art-t">average use</text>
       <text x="300" y="10" className="as-art-t hot">above average</text>
       <path d="M300 14L226 18" className="as-art-pin" />
+    </svg>
+  )
+}
+
+const dayName = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short' })
+const dayLong = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+// a smooth line through points [[x, y]] (Catmull-Rom turned into curves)
+const smooth = (p) => p.map(([x, y], i) => {
+  if (!i) return `M${x} ${y}`
+  const [x0, y0] = p[i - 2] || p[i - 1], [x1, y1] = p[i - 1], [x3, y3] = p[i + 1] || [x, y]
+  return `C${x1 + (x - x0) / 6} ${y1 + (y - y0) / 6} ${x - (x3 - x1) / 6} ${y - (y3 - y1) / 6} ${x} ${y}`
+}).join('')
+
+// Demand, real figures: meters over contract demand in all circles, each of the last 7 days.
+// Dashed line = the 7-day average; days above it are marked in the warm colour; yesterday's figure is written.
+function DemandTrend({ data }) {
+  const vals = data.days.map((d) => d.total)
+  const avg = vals.reduce((t, v) => t + v, 0) / vals.length
+  // scaled between the lowest and highest day, so day-to-day change is visible
+  const lo = Math.min(...vals), hi = Math.max(...vals)
+  const pad = Math.max((hi - lo) * 0.25, 1)
+  const y = (v) => 100 - ((v - lo + pad) / (hi - lo + 2 * pad)) * 72
+  const pts = vals.map((v, i) => [18 + i * 66, Math.round(y(v) * 10) / 10])
+  const line = smooth(pts)
+  const last = data.days.at(-1)
+  const ya = y(avg)
+  return (
+    <svg className="as-art data" viewBox="0 0 432 128" role="img" aria-label={`Meters over contract demand, last 7 days. Yesterday ${last.total}, 7-day average ${Math.round(avg)}.`}>
+      <defs><linearGradient id="as-dmd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5a7fb0" stopOpacity=".2" /><stop offset="1" stopColor="#5a7fb0" stopOpacity="0" /></linearGradient></defs>
+      <text x="0" y="11" className="as-art-cap">Meters over demand · 7 days</text>
+      <text x="432" y="11" textAnchor="end" className="as-art-t">- - avg {formatNumber(Math.round(avg))}</text>
+      <path d={`${line}L${pts.at(-1)[0]} 100L${pts[0][0]} 100Z`} fill="url(#as-dmd)" className="as-art-fill" />
+      <path d={`M0 ${ya}H432`} className="as-art-limit" />
+      <path d={line} className="as-art-line" />
+      {pts.map(([px, py], i) => (
+        <g key={i} className="as-art-pt" style={{ '--i': i }}>
+          <circle cx={px} cy={py} r={i === pts.length - 1 ? 4.5 : 3.5} className={vals[i] > avg ? 'hot' : ''}><title>{`${dayLong(data.days[i].date)}: ${formatNumber(vals[i])} meters`}</title></circle>
+          <text x={px} y="122" textAnchor="middle" className={`as-art-day ${i === pts.length - 1 ? 'now' : ''}`}>{dayName(data.days[i].date)}</text>
+        </g>
+      ))}
+      <text x={pts.at(-1)[0] + 4} y={pts.at(-1)[1] - 10} textAnchor="end" className={`as-art-val ${last.total > avg ? 'hot' : ''}`}>{formatNumber(last.total)}</text>
+    </svg>
+  )
+}
+
+// Load, real figures: yesterday's consumption per consumer in each circle. Dashed line = the average over all
+// circles; circles above it are in the warm colour; the highest is named.
+function LoadByCircle({ data }) {
+  const list = data.circles
+  if (!list.length) return <LoadArt />
+  const top = Math.max(...list.map((c) => c.avg), data.avg) * 1.1
+  const h = (v) => (v / top) * 76
+  const slot = 432 / list.length, w = Math.min(30, slot * 0.62)
+  const best = list.reduce((a, b) => (b.avg > a.avg ? b : a))
+  const bi = list.indexOf(best)
+  const ya = 104 - h(data.avg)
+  const name = best.name.replace(/^BANGALORE /, 'BLR ')
+  return (
+    <svg className="as-art load data" viewBox="0 0 432 128" role="img" aria-label={`Consumption per consumer by circle, ${dayLong(data.date)}. Average ${formatNumber(Math.round(data.avg))}. Highest ${best.name}.`}>
+      <text x="0" y="11" className="as-art-cap">Use per consumer · circles</text>
+      <text x="432" y="11" textAnchor="end" className="as-art-t">- - avg {formatNumber(Math.round(data.avg))}</text>
+      <text x="0" y="122" className="as-art-day">{dayLong(data.date)}</text>
+      {list.map((c, i) => (
+        <rect key={c.name} x={i * slot + (slot - w) / 2} y={104 - h(c.avg)} width={w} height={h(c.avg)} rx="4" className={`as-art-bar ${c.avg > data.avg ? 'hi' : ''}`} style={{ '--i': i }}>
+          <title>{`${c.name}: ${formatNumber(Math.round(c.avg))} per consumer`}</title>
+        </rect>
+      ))}
+      <path d={`M0 ${ya}H432`} className="as-art-avg" />
+      <text x={Math.min(Math.max(bi * slot + slot / 2, 130), 392)} y="122" textAnchor="middle" className="as-art-val hot">{name}</text>
     </svg>
   )
 }

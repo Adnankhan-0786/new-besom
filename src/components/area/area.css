@@ -8,13 +8,12 @@
 .ar-grid > .full { grid-column: 1 / -1; }
 @media (max-width: 1180px) { .ar-grid { grid-template-columns: minmax(0, 1fr); } .ar-grid > .wide, .ar-grid > .full { grid-column: auto; } }
 
-/* a strip above the results: which area and date, sample tag */
+/* a strip above the results: which area and date */
 .ar-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 13.5px; color: var(--soft); }
 .ar-scope b { color: var(--ink); font-weight: 650; }
 .ar-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: #fff; border: 1px solid var(--card-edge); box-shadow: 0 1px 2px rgb(16 40 80 / .05); }
 .ar-pill svg { width: 15px; height: 15px; color: var(--focus); }
 .ar-pill i { font-style: normal; opacity: .5; }
-.ar-tag { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #8a5300; background: #fff4dc; border: 1px solid #f6d79a; }
 
 /* the result rises in after Analyse, block after block */
 .ar-anchor { scroll-margin-top: 16px; height: 0; margin-top: -16px; }

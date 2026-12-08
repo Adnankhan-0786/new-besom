@@ -18,17 +18,12 @@ def _load_env_file() -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
-def _flag(name: str, default: str) -> bool:
-    return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
-
-
 def _number(name: str, default: int) -> int:
     return int(os.environ.get(name, default))
 
 
 @dataclass(frozen=True)
 class Settings:
-    use_sample_data: bool       # true: answer from sample_data.py, no database needed
     oracle_user: str
     oracle_password: str
     oracle_dsn: str             # host:port/service_name
@@ -45,7 +40,6 @@ def get_settings() -> Settings:
     _load_env_file()
     origins = os.environ.get("CORS_ORIGINS", "")
     return Settings(
-        use_sample_data=_flag("USE_SAMPLE_DATA", "true"),
         oracle_user=os.environ.get("ORACLE_USER", ""),
         oracle_password=os.environ.get("ORACLE_PASSWORD", ""),
         oracle_dsn=os.environ.get("ORACLE_DSN", ""),

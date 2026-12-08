@@ -18,11 +18,13 @@ const arc = (a0, a1) => {
 }
 // the areas inside one circle get steps of its colour, so they stay apart but still belong to it
 const STEPS = [0, 30, -22, 50, -38, 64, 14, -10]
+const LIST_ROWS = 8 // rows in the list under the donut before "Show all"
 const shade = (c, i) => { const s = STEPS[i % STEPS.length]; return s === 0 ? c : s > 0 ? `color-mix(in srgb, ${c} ${100 - s}%, #fff)` : `color-mix(in srgb, ${c} ${100 + s}%, #000)` }
 
 export default function AreaDrill({ tree, levels, className = '' }) {
   const [path, setPath] = useState([]) // names opened so far, e.g. ['KOLAR']
   const [hot, setHot] = useState(null)
+  const [all, setAll] = useState(false)
 
   let nodes = tree, parent = null
   for (const name of path) { parent = nodes.find((n) => n.name === name); nodes = parent?.children || [] }
@@ -39,17 +41,17 @@ export default function AreaDrill({ tree, levels, className = '' }) {
   const slices = pie.map((n) => { const a0 = a; a += (n.value / total) * TAU; return { ...n, a0, a1: a } })
   const focus = slices.find((n) => n.name === hot) || items.find((n) => n.name === hot)
   const pct = (v) => { const p = (v / total) * 100; return p < 1 ? '<1%' : `${Math.round(p)}%` }
-  const open = (n) => { if (n.children?.length) { setPath([...path, n.name]); setHot(null) } }
+  const open = (n) => { if (n.children?.length) { setPath([...path, n.name]); setHot(null); setAll(false) } }
 
   return (
     <ChartCard className={`ad-card ${className}`} icon="layers" title="Where it happened"
       subtitle={`Meters over contract demand by ${level.toLowerCase()}. Click a slice to see inside it`}
       table={{ columns: [level, 'Meters', 'Share'], rows: items.map((n) => [n.name, n.value, pct(n.value)]) }}>
       <nav className="ad-path" aria-label="Area">
-        {depth > 0 && <button type="button" className="ad-back" onClick={() => { setPath(path.slice(0, -1)); setHot(null) }}>‹ Back</button>}
-        <button type="button" className={depth ? 'ad-crumb' : 'ad-crumb on'} onClick={() => setPath([])} disabled={!depth}>All {levels[0].toLowerCase()}s</button>
+        {depth > 0 && <button type="button" className="ad-back" onClick={() => { setPath(path.slice(0, -1)); setHot(null); setAll(false) }}>‹ Back</button>}
+        <button type="button" className={depth ? 'ad-crumb' : 'ad-crumb on'} onClick={() => { setPath([]); setAll(false) }} disabled={!depth}>All {levels[0].toLowerCase()}s</button>
         {path.map((p, i) => (
-          <span key={p}>›<button type="button" className={i === depth - 1 ? 'ad-crumb on' : 'ad-crumb'} onClick={() => setPath(path.slice(0, i + 1))} disabled={i === depth - 1}>{p}</button></span>
+          <span key={p}>›<button type="button" className={i === depth - 1 ? 'ad-crumb on' : 'ad-crumb'} onClick={() => { setPath(path.slice(0, i + 1)); setAll(false) }} disabled={i === depth - 1}>{p}</button></span>
         ))}
       </nav>
 
@@ -68,7 +70,7 @@ export default function AreaDrill({ tree, levels, className = '' }) {
         </svg>
 
         <ul className="ad-list">
-          {items.map((n, i) => (
+          {(all ? items : items.slice(0, LIST_ROWS)).map((n, i) => (
             <li key={n.name} style={{ '--c': n.fill, '--i': i }} className={hot && hot !== n.name ? 'dim' : ''}>
               <button type="button" onPointerEnter={() => setHot(n.name)} onFocus={() => setHot(n.name)} onBlur={() => setHot(null)}
                 onClick={() => open(n)} disabled={!n.children?.length} title={n.children?.length ? `Open ${n.name}` : n.name}>
@@ -82,6 +84,9 @@ export default function AreaDrill({ tree, levels, className = '' }) {
           ))}
         </ul>
       </div>
+      {items.length > LIST_ROWS && (
+        <button type="button" className="ghost-btn show-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${items.length} ${level.toLowerCase()}s`}</button>
+      )}
     </ChartCard>
   )
 }

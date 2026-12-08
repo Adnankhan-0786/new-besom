@@ -106,3 +106,6 @@
 .data-table th { text-align: left; font-weight: 600; color: var(--soft); padding: 7px 10px; border-bottom: 1px solid var(--card-edge); }
 .data-table td { padding: 7px 10px; border-bottom: 1px solid var(--grid); }
 .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* "Show all / Show fewer" under a long list or table: centred, with a little room above */
+.show-more { align-self: center; margin-top: 12px; }

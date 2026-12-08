@@ -5,8 +5,8 @@ import ChartCard from '@/components/charts/ChartCard.jsx'
 import BarList from '@/components/charts/BarList.jsx'
 import LineChart from '@/components/charts/LineChart.jsx'
 import DonutChart from '@/components/charts/DonutChart.jsx'
-import LevelSwitch, { LEVELS } from '../LevelSwitch/LevelSwitch.jsx'
-import DiscomFilter from '../DiscomFilter/DiscomFilter.jsx'
+import LevelSwitch, { LEVELS } from '@/pages/Home/components/LevelSwitch/LevelSwitch.jsx'
+import DiscomFilter from '@/pages/Home/components/DiscomFilter/DiscomFilter.jsx'
 import './HomeCharts.css'
 
 const month = (d) => d.toLocaleDateString('en-IN', { month: 'short' })

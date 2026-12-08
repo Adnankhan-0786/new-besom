@@ -5,18 +5,14 @@
 //   Load   (query 6): CIRCLE, DIVISION, SUBDIVISION, DAYPROFILE_DATE, CNT = meters, TOT_CONS = total consumption
 import { AREA_COLORS, AREA_OTHER } from '@/config/chartColors.js'
 
-import { USE_BACKEND } from '@/config/api.js' // the one switch: backend or browser sample (src/config/api.js)
-
 const DAY = 864e5
 const pad = (n) => String(n).padStart(2, '0')
 export const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
 const dayBefore = (date) => ymd(new Date(`${date}T00:00:00`).getTime() - DAY)
-const wait = () => new Promise((r) => setTimeout(r, 450)) // feels like a real request
 
 // ---------- the Circle / Division / Subdivision lists for the filters ----------
 // -> [{ circle, divisions: [{ division, subdivisions: [] }] }]
 export async function getHierarchy() {
-  if (!USE_BACKEND) return (await import('./areaSample.js')).SAMPLE_HIERARCHY // loaded only in browser-sample mode
   const body = await call('/api/hierarchy')
   const tree = new Map()
   for (const r of body.rows) {
@@ -80,19 +76,14 @@ const coverage = (hierarchy, { circle, division, subdivision }) => {
 }
 
 // ---------- fetching ----------
-async function rowsFor(kind, filters, date) {
-  if (!USE_BACKEND) {
-    await wait()
-    const { sampleDemandRows, sampleLoadRows } = await import('./areaSample.js')
-    return { sample: true, rows: kind === 'demand' ? sampleDemandRows(filters, date) : sampleLoadRows(filters, date) }
-  }
+export async function rowsFor(kind, filters, date) {
   const q = new URLSearchParams({ date })
   for (const k of ['circle', 'division', 'subdivision']) if (filters[k]) q.set(k, filters[k])
   const body = await call(`/api/${kind}/daily?${q}`)
-  return { ...body, rows: merge(body.rows) }
+  return { rows: merge(body.rows) }
 }
 
-async function call(url) {
+export async function call(url) {
   let res
   try { res = await fetch(url) } catch { throw new Error('Could not reach the server. Check that the backend is running.') }
   const body = await res.json().catch(() => null)
@@ -135,7 +126,6 @@ export async function getDemandAnalysis(query, hierarchy) {
   const prevTotal = subdivisions.reduce((t, s) => t + s.prev, 0)
 
   return {
-    sample: now.sample,
     date: query.date,
     prevDate,
     filters: query,
@@ -192,7 +182,6 @@ export async function getLoadAnalysis(query, hierarchy) {
 
   const byAvg = [...subdivisions].sort((a, b) => b.avg - a.avg)
   return {
-    sample: now.sample,
     date: query.date,
     prevDate,
     filters: query,

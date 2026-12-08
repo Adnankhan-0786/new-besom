@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getConsumerAnalysis } from '@/api/consumer.js'
 import { APP_NAME } from '@/config/app.js'
 import { STATUS_COLORS } from '@/config/chartColors.js'
 import Breadcrumb from '@/components/Breadcrumb/Breadcrumb.jsx'
 import ConsumerSearch from './components/ConsumerSearch/ConsumerSearch.jsx'
+import { getNetworkEvents } from '@/api/snapshot.js'
 import ConsumerProfile from './components/ConsumerProfile/ConsumerProfile.jsx'
 import EventStats from './components/EventStats/EventStats.jsx'
 import DailyEvents from './components/DailyEvents/DailyEvents.jsx'
@@ -22,6 +23,8 @@ export default function ConsumerPage() {
   const [run, setRun] = useState(0) // changes on every result, so the result opens again
   const latest = useRef(0)
   const resultBox = useRef(null)
+  const [network, setNetwork] = useState(null) // yesterday's network figures for the wave; none with the backend yet
+  useEffect(() => { getNetworkEvents().then(setNetwork).catch(() => {}) }, [])
 
   const analyse = async (query) => {
     const id = ++latest.current
@@ -42,7 +45,7 @@ export default function ConsumerPage() {
     if (!result) return
     // bring the result into view as it opens
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite')
-    requestAnimationFrame(() => resultBox.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }))
+    requestAnimationFrame(() => resultBox.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })) // the result fills the screen; the slim search bar stays just above it
   }
 
   const colors = { '--fail': STATUS_COLORS.critical, '--ok': STATUS_COLORS.good, '--warn': STATUS_COLORS.warning }
@@ -52,14 +55,14 @@ export default function ConsumerPage() {
         <Breadcrumb items={[{ label: APP_NAME, href: '#/home' }, { label: 'Consumer' }]} />
       </div>
 
-      <ConsumerSearch busy={busy} onAnalyse={analyse} />
+      <ConsumerSearch busy={busy} onAnalyse={analyse} compact={!!data} network={network} />
 
       <div ref={resultBox} className="cr-anchor" />
       {!data && busy && <p className="cr-wait" role="status"><i aria-hidden="true" />Reading meter events…</p>}
       {notice && !busy && <Notice key={run} notice={notice} />}
       {data && (
         <div key={run} className={`cr ${busy ? 'busy' : ''}`} aria-busy={busy}>
-          <ConsumerProfile profile={data.profile} sample={data.sample} from={data.from} to={data.to} meters={data.meters} />
+          <ConsumerProfile profile={data.profile} from={data.from} to={data.to} meters={data.meters} />
           {data.truncated && <p className="card cr-note">Too many events in this period: only the first part is counted. Choose a shorter period.</p>}
           <EventStats summary={data.summary} />
           <div className="cr-grid">

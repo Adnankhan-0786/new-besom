@@ -40,3 +40,18 @@ CONSUMER_DAILY_EVENTS = """
     ORDER BY EVENT_DATE DESC
     FETCH FIRST :max_rows ROWS ONLY
 """
+
+# Network figure for the drawing at the top of the Consumer page: power failures and restorations on one day,
+# over every meter in KR_CONSUMER_MTR_MASTER (the meters the Consumer page can search). Same event rules as
+# above (EVENTCODE '13', STATUS 0 = lost, 1 = restored). EXISTS counts each event once, even if a meter is
+# listed on more than one row of the master table.
+NETWORK_DAY_EVENTS = """
+    SELECT
+        SUM(CASE WHEN EVT.STATUS = 0 THEN 1 ELSE 0 END) AS FAILURE_CNT,
+        SUM(CASE WHEN EVT.STATUS = 1 THEN 1 ELSE 0 END) AS RESTORE_CNT
+    FROM CISADM.MDM_EVENT EVT
+    WHERE EVT.EVENTCODE = '13'
+      AND EVT.EVENT_DATETIME >= TO_DATE(:day, 'YYYY-MM-DD')
+      AND EVT.EVENT_DATETIME < TO_DATE(:day, 'YYYY-MM-DD') + 1
+      AND EXISTS (SELECT 1 FROM KR_CONSUMER_MTR_MASTER TMP WHERE TMP.METER_SERIALNO = EVT.METERNO)
+"""

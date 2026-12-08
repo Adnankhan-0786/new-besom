@@ -60,3 +60,22 @@ HIERARCHY = """
     WHERE CIRCLE IS NOT NULL AND DIVISION IS NOT NULL AND SUBDIVISION IS NOT NULL
     ORDER BY CIRCLE, DIVISION, SUBDIVISION
 """
+
+# Demand trend for the drawing at the top of the Demand page: query 5 for a run of days in one go, added up per
+# day over all circles (the same as summing query 5's CNT over every subdivision, day by day). The NOT NULL
+# checks keep the same meters query 5 keeps when no area is chosen (NVL(:circle, MST.CIRCLE) drops NULL areas).
+# The day range is bound twice, for dates stored with the year as 0026 and as 2026.
+DEMAND_TREND = """
+    SELECT /*+ PARALLEL*/ LP.DAYPROFILE_DATE,
+        SUM(CASE WHEN (MST.CCB_MULTIPLIER * LP.MAX_DMD) > MST.CONTRACT_DEMAND THEN 1 ELSE 0 END) CNT
+    FROM KR_CONSUMER_MTR_MASTER MST
+    INNER JOIN (
+        SELECT /*+ PARALLEL*/ METERNO, DAYPROFILE_DATE, MAX(P7_3_18_0_0) MAX_DMD
+        FROM CISADM.MDM_LP
+        WHERE DAYPROFILE_DATE BETWEEN :from_short AND :to_short
+           OR DAYPROFILE_DATE BETWEEN :from_full AND :to_full
+        GROUP BY DISCOM, AGENCY, METERNO, BADGE_NBR, DAYPROFILE_DATE
+    ) LP ON MST.METER_SERIALNO = LP.METERNO
+    WHERE MST.CIRCLE IS NOT NULL AND MST.DIVISION IS NOT NULL AND MST.SUBDIVISION IS NOT NULL
+    GROUP BY LP.DAYPROFILE_DATE
+"""

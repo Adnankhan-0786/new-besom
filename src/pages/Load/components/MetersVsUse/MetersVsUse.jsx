@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import ChartCard from '@/components/charts/ChartCard.jsx'
 import { LOAD_CHART } from '@/config/chartColors.js'
 import { formatNumber, formatPercent } from '@/utils/format.js'
@@ -9,8 +10,10 @@ import './MetersVsUse.css'
 // and one sentence on top says what the chart shows.
 // groups: [{ name, color, meters, cons }]; level: 'Circle' | 'Division' | 'Subdivision'
 const pc = (n) => `${Math.abs(n).toFixed(0)}%`
+const SHOW = 5 // rows per group before "Show all" (the biggest differences come first)
 
 export default function MetersVsUse({ groups, level, className = '' }) {
+  const [all, setAll] = useState(false)
   const meters = groups.reduce((t, g) => t + g.meters, 0)
   const cons = groups.reduce((t, g) => t + g.cons, 0)
   const avg = cons / meters
@@ -57,9 +60,12 @@ export default function MetersVsUse({ groups, level, className = '' }) {
           <span className="e">Per consumer vs average</span>
         </div>
         {more.length > 0 && <p className="mv-group up">▲ Using more than their share <span>{more.length}</span></p>}
-        {more.map(row)}
+        {(all ? more : more.slice(0, SHOW)).map(row)}
         {less.length > 0 && <p className="mv-group down">▼ Using less than their share <span>{less.length}</span></p>}
-        {less.map((r, i) => row(r, i + more.length))}
+        {(all ? less : less.slice(0, SHOW)).map((r, i) => row(r, i + more.length))}
+        {Math.max(more.length, less.length) > SHOW && (
+          <button type="button" className="ghost-btn show-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length} ${lvl}s`}</button>
+        )}
         <p className="mv-foot">
           How to read: <b className="m">blue</b> is the {lvl}'s part of all consumers, <b className="c">orange</b> its part of the total consumption.
           Orange longer than blue means each consumer there uses more than the average of <b>{formatNumber(Math.round(avg))}</b>.

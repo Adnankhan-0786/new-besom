@@ -1,6 +1,7 @@
-"""GET /api/consumer/timeline: the Datvis consumer query, one row per meter per day with events."""
+"""GET /api/consumer/timeline: the Datvis consumer query, one row per meter per day with events.
+GET /api/consumer/network:  power failures and restorations on one day over all consumers (default yesterday)."""
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -44,5 +45,16 @@ def timeline(
 
     try:
         return consumer_service.daily_events(account_id, meter_no, from_date, to_date)
+    except DatabaseError as e:
+        raise HTTPException(503, str(e)) from e
+
+
+@router.get("/network")
+def network(day: date | None = Query(None, alias="date", description="The day, YYYY-MM-DD (default yesterday)")):
+    day = day or date.today() - timedelta(days=1)
+    if day > date.today():
+        raise HTTPException(422, "The date cannot be in the future.")
+    try:
+        return consumer_service.network_day(day)
     except DatabaseError as e:
         raise HTTPException(503, str(e)) from e

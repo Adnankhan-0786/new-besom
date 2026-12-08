@@ -5,11 +5,12 @@ import { DEMAND_COLORS, STATUS_COLORS } from '@/config/chartColors.js'
 import { ICONS } from '@/components/icons/Icons.jsx'
 import Breadcrumb from '@/components/Breadcrumb/Breadcrumb.jsx'
 import AreaSearch from '@/components/AreaSearch/AreaSearch.jsx'
+import { getDemandTrend } from '@/api/snapshot.js'
 import StatRibbon from '@/components/area/StatRibbon.jsx'
 import AreaTable from '@/components/area/AreaTable.jsx'
 import { formatNumber } from '@/utils/format.js'
-import ChangeBoard from './components/ChangeBoard.jsx'
-import AreaDrill from './components/AreaDrill.jsx'
+import ChangeBoard from './components/ChangeBoard/ChangeBoard.jsx'
+import AreaDrill from './components/AreaDrill/AreaDrill.jsx'
 import '@/components/area/area.css'
 
 // Daily demand: for one date, how many meters in each subdivision went above their contract demand
@@ -28,7 +29,9 @@ export default function DemandPage() {
   const latest = useRef(0)
   const resultBox = useRef(null)
 
+  const [artData, setArtData] = useState(null) // figures for the drawing at the top; it stays decoration if they fail
   useEffect(() => { getHierarchy().then(setHierarchy).catch((e) => setNotice({ kind: 'error', message: e.message })) }, [])
+  useEffect(() => { getDemandTrend().then(setArtData).catch(() => {}) }, [])
 
   const analyse = async (query) => {
     const id = ++latest.current
@@ -43,7 +46,7 @@ export default function DemandPage() {
     if (id !== latest.current) return
     setData(result); setNotice(problem); setRun(id); setBusy(false)
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite')
-    requestAnimationFrame(() => resultBox.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }))
+    requestAnimationFrame(() => resultBox.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })) // the result fills the screen; the slim search bar stays just above it
   }
 
   const colors = { '--fail': STATUS_COLORS.critical, '--ok': STATUS_COLORS.good, '--warn': STATUS_COLORS.warning }
@@ -55,8 +58,7 @@ export default function DemandPage() {
 
       <AreaSearch id="demand-title" art="demand" kicker="Daily demand analysis" title="Daily Demand Analysis"
         lead="Monitor load violations and contract demand exceedance."
-        points={[{ label: 'Meters over contract demand', color: DEMAND_COLORS.total }, { label: 'Change from the day before', color: DEMAND_COLORS.divisions }, { label: 'Circle → Division → Subdivision', color: DEMAND_COLORS.areas }]}
-        hierarchy={hierarchy} busy={busy} onAnalyse={analyse} />
+        artData={artData} hierarchy={hierarchy} busy={busy} onAnalyse={analyse} compact={!!data} />
 
       <div ref={resultBox} className="ar-anchor" />
       {!data && busy && <p className="ar-wait" role="status"><i aria-hidden="true" />Reading meter demand…</p>}
@@ -106,7 +108,6 @@ function Scope({ data }) {
     <p className="ar-scope">
       <span className="ar-pill">{ICONS.pin}<b>{areaName(data.filters)}</b></span>
       <span className="ar-pill">{ICONS.calendar}<b>{longDay(data.date)}</b><i>vs</i>{shortDay(data.prevDate)}</span>
-      {data.sample && <span className="ar-tag">Sample data</span>}
     </p>
   )
 }

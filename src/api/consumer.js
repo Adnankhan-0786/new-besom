@@ -4,8 +4,6 @@
 //   EVENT_DATE, FAILURE_CNT, RESTORE_CNT
 // Every figure on the page is worked out below from these rows and nothing else.
 
-import { USE_BACKEND } from '@/config/api.js' // the one switch: backend or browser sample (src/config/api.js)
-
 const DAY = 864e5
 const dayStart = (ymd) => new Date(`${ymd}T00:00:00`).getTime()
 
@@ -13,22 +11,8 @@ const dayStart = (ymd) => new Date(`${ymd}T00:00:00`).getTime()
 // -> the page data, or null when the query returns no rows (like "No records found" in Datvis).
 // Throws an Error with a message fit to show when the search is not allowed or the server fails.
 export async function getConsumerAnalysis(query) {
-  const body = USE_BACKEND ? await fromBackend(query) : await fromSample(query)
+  const body = await fromBackend(query)
   return body.rows.length ? toPage(body, query) : null
-}
-
-// The same checks the backend makes (backend/routers/consumer.py), with the same messages.
-const ID_PATTERN = /^[A-Za-z0-9/-]{1,30}$/
-async function fromSample({ accountId, meterNo, from, to }) {
-  await new Promise((r) => setTimeout(r, 450)) // feels like a real request
-  const account = accountId.trim().toUpperCase()
-  const meter = meterNo.trim().toUpperCase()
-  if (account && !ID_PATTERN.test(account)) throw new Error('Account ID can have only letters, digits, - and /.')
-  if (meter && !ID_PATTERN.test(meter)) throw new Error('Meter Sr. No. can have only letters, digits, - and /.')
-  if (dayStart(to) > Date.now()) throw new Error('The To date cannot be in the future.')
-  if ((dayStart(to) - dayStart(from)) / DAY >= 366) throw new Error('Choose a period of at most 366 days.')
-  const { sampleDailyEvents } = await import('./consumerSample.js') // loaded only in browser-sample mode
-  return { sample: true, truncated: false, rows: sampleDailyEvents({ accountId: account, meterNo: meter, from, to }) }
 }
 
 async function fromBackend({ accountId, meterNo, from, to }) {
@@ -51,7 +35,7 @@ async function fromBackend({ accountId, meterNo, from, to }) {
 }
 
 // Query rows -> what the page shows.
-function toPage({ rows, sample, truncated }, query) {
+function toPage({ rows, truncated }, query) {
   const first = rows[0]
   const from = dayStart(query.from)
   const last = dayStart(query.to)
@@ -69,7 +53,6 @@ function toPage({ rows, sample, truncated }, query) {
   const peak = days.reduce((a, d) => (d.failures > a.failures ? d : a), days[0])
 
   return {
-    sample,
     truncated,
     profile: {
       name: first.CONSUMER_NAME, accountId: first.ACCOUNT_ID, meterNo: first.METER_SERIALNO, rrNo: first.RRNO,

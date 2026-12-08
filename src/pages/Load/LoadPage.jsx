@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { getHierarchy, getLoadAnalysis } from '@/api/area.js'
 import { APP_NAME } from '@/config/app.js'
-import { LOAD_CHART, LOAD_COLORS, STATUS_COLORS } from '@/config/chartColors.js'
+import { LOAD_COLORS, STATUS_COLORS } from '@/config/chartColors.js'
 import { ICONS } from '@/components/icons/Icons.jsx'
 import Breadcrumb from '@/components/Breadcrumb/Breadcrumb.jsx'
 import AreaSearch from '@/components/AreaSearch/AreaSearch.jsx'
+import { getLoadSnapshot } from '@/api/snapshot.js'
 import StatRibbon from '@/components/area/StatRibbon.jsx'
 import AreaTable from '@/components/area/AreaTable.jsx'
 import ChartCard from '@/components/charts/ChartCard.jsx'
 import BarList from '@/components/charts/BarList.jsx'
 import { formatCompact, formatNumber } from '@/utils/format.js'
-import MetersVsUse from './components/MetersVsUse.jsx'
-import AvgSplit from './components/AvgSplit.jsx'
+import MetersVsUse from './components/MetersVsUse/MetersVsUse.jsx'
+import AvgSplit from './components/AvgSplit/AvgSplit.jsx'
 import '@/components/area/area.css'
 
 // Load utilisation: for one date, the meters and the total consumption of every subdivision
@@ -35,7 +36,9 @@ export default function LoadPage() {
   const latest = useRef(0)
   const resultBox = useRef(null)
 
+  const [artData, setArtData] = useState(null) // figures for the drawing at the top; it stays decoration if they fail
   useEffect(() => { getHierarchy().then(setHierarchy).catch((e) => setNotice({ kind: 'error', message: e.message })) }, [])
+  useEffect(() => { getLoadSnapshot().then(setArtData).catch(() => {}) }, [])
 
   const analyse = async (query) => {
     const id = ++latest.current
@@ -50,7 +53,7 @@ export default function LoadPage() {
     if (id !== latest.current) return
     setData(result); setNotice(problem); setRun(id); setBusy(false)
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite')
-    requestAnimationFrame(() => resultBox.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }))
+    requestAnimationFrame(() => resultBox.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })) // the result fills the screen; the slim search bar stays just above it
   }
 
   const colors = { '--fail': STATUS_COLORS.critical, '--ok': STATUS_COLORS.good, '--warn': STATUS_COLORS.warning }
@@ -62,8 +65,7 @@ export default function LoadPage() {
 
       <AreaSearch id="load-title" art="load" kicker="Load utilisation analysis" title="Load Utilisation Analysis"
         lead="Comparative analysis of consumer count versus total consumption."
-        points={[{ label: 'Total consumption', color: LOAD_COLORS.cons }, { label: 'Total consumers', color: LOAD_COLORS.meters }, { label: 'Consumption per consumer', color: LOAD_COLORS.avg }]}
-        hierarchy={hierarchy} busy={busy} onAnalyse={analyse} />
+        artData={artData} hierarchy={hierarchy} busy={busy} onAnalyse={analyse} compact={!!data} />
 
       <div ref={resultBox} className="ar-anchor" />
       {!data && busy && <p className="ar-wait" role="status"><i aria-hidden="true" />Reading load data…</p>}
@@ -120,7 +122,6 @@ function Scope({ data }) {
     <p className="ar-scope">
       <span className="ar-pill">{ICONS.pin}<b>{areaName(data.filters)}</b></span>
       <span className="ar-pill">{ICONS.calendar}<b>{longDay(data.date)}</b><i>vs</i>{shortDay(data.prevDate)}</span>
-      {data.sample && <span className="ar-tag">Sample data</span>}
     </p>
   )
 }

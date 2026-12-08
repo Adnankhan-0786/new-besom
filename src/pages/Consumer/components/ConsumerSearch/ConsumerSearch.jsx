@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ICONS } from '@/components/icons/Icons.jsx'
+import { formatNumber } from '@/utils/format.js'
 import './ConsumerSearch.css'
 
 const DAY = 864e5
@@ -19,12 +20,16 @@ const wave = (x0, x1, y = 60, amp = 26, len = 46) => {
   for (let x = x0; x <= x1; x += 2) d += `${d ? 'L' : 'M'}${x} ${(y - amp * Math.sin(((x - x0) / len) * Math.PI * 2)).toFixed(1)}`
   return d
 }
+const netDay = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 const SUPPLY = wave(0, 184)
 const RESTORED = wave(276, 460)
 
 // Search by account ID or meter serial number, for a period.
 // Calls onAnalyse({ accountId, meterNo, from, to }) with the dates as 'YYYY-MM-DD'.
-export default function ConsumerSearch({ initial, busy, onAnalyse }) {
+// compact: after a result, only the form shows, as a slim bar, so the result gets the screen.
+// network: yesterday's failures and restorations over all consumers (src/api/snapshot.js), written on the wave;
+// without it the wave is plain decoration.
+export default function ConsumerSearch({ initial, busy, onAnalyse, compact, network }) {
   const [accountId, setAccountId] = useState(initial?.accountId ?? '')
   const [meterNo, setMeterNo] = useState(initial?.meterNo ?? '')
   const [period, setPeriod] = useState('7d')
@@ -44,19 +49,14 @@ export default function ConsumerSearch({ initial, busy, onAnalyse }) {
 
   const today = toInput(Date.now())
   return (
-    <section className="cs" aria-labelledby="cs-title">
+    <section className={`cs ${compact ? 'compact' : ''}`} aria-labelledby="cs-title">
       <div className="cs-hero">
         <div className="cs-intro">
           <p className="cs-kicker">{ICONS.pulse}<span>Consumer analytics</span></p>
           <h1 id="cs-title" className="cs-title">Consumer Data</h1>
-          <p className="cs-lead">Comprehensive view of meter events, failures and restorations, day by day, for any period.</p>
-          <ul className="cs-points">
-            <li className="pt-fail">Power failures</li>
-            <li className="pt-ok">Restorations</li>
-            <li className="pt-alert">Daily records</li>
-          </ul>
+          <p className="cs-lead">Meter events, failures and restorations, day by day, for any period.</p>
         </div>
-        <svg className="cs-wave" viewBox="0 0 460 120" aria-hidden="true">
+        <svg className={`cs-wave ${network ? 'data' : ''}`} viewBox="0 0 460 120" {...(network ? { role: 'img', 'aria-label': `All consumers, ${netDay(network.date)}: ${network.failures} power failures, ${network.restored} restored.` } : { 'aria-hidden': true })}>
           <defs>
             <linearGradient id="cs-wave-a" x1="0" x2="1"><stop offset="0" stopColor="#5a7fb0" stopOpacity="0" /><stop offset="1" stopColor="#5a7fb0" /></linearGradient>
           </defs>
@@ -66,8 +66,9 @@ export default function ConsumerSearch({ initial, busy, onAnalyse }) {
           <circle cx="184" cy="60" r="5" className="cs-wave-dot fail" />
           <circle cx="276" cy="60" r="5" className="cs-wave-dot ok" />
           <path d={RESTORED} className="cs-wave-back" />
-          <text x="230" y="44" className="cs-wave-t fail">failure</text>
-          <text x="230" y="90" className="cs-wave-t ok">restored ↗</text>
+          {network && <text x="0" y="10" className="cs-wave-cap">All consumers · {netDay(network.date)}</text>}
+          <text x="230" y={network ? 30 : 44} className="cs-wave-t fail">{network ? `${formatNumber(network.failures)} failures` : 'failure'}</text>
+          <text x="230" y={network ? 102 : 90} className="cs-wave-t ok">{network ? `${formatNumber(network.restored)} restored ↗` : 'restored ↗'}</text>
         </svg>
       </div>
 
@@ -75,21 +76,20 @@ export default function ConsumerSearch({ initial, busy, onAnalyse }) {
         <label className="cs-field cs-account">
           <span className="cs-label">Account ID</span>
           <span className="cs-input">{ICONS.idcard}
-            <input value={accountId} onChange={(e) => setAccountId(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="e.g. 123" />
+            <input value={accountId} onChange={(e) => setAccountId(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="Enter account ID" />
           </span>
         </label>
         <span className="cs-or" aria-hidden="true">or</span>
         <label className="cs-field cs-meter">
           <span className="cs-label">Meter Sr. No.</span>
           <span className="cs-input">{ICONS.meter}
-            <input value={meterNo} onChange={(e) => setMeterNo(e.target.value)} autoComplete="off" placeholder="e.g. 456" />
+            <input value={meterNo} onChange={(e) => setMeterNo(e.target.value)} autoComplete="off" placeholder="Enter meter serial number" />
           </span>
         </label>
 
         <fieldset className="cs-period">
           <legend className="cs-label">Period</legend>
-          <div className="cs-chips" style={{ '--n': PERIODS.length + 1, '--at': period === 'custom' ? PERIODS.length : PERIODS.findIndex((p) => p.key === period) }}>
-            <i className="cs-slider" aria-hidden="true" />
+          <div className="cs-chips" style={{ '--n': PERIODS.length + 1 }}>
             {PERIODS.map((p) => (
               <button key={p.key} type="button" aria-pressed={period === p.key} onClick={() => pickPeriod(p)}>{p.label}</button>
             ))}

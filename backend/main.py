@@ -17,8 +17,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    s = get_settings()
-    logging.getLogger("backend").info("Data: %s", "SAMPLE (no database, USE_SAMPLE_DATA=true)" if s.use_sample_data else "Oracle database, as set in backend/.env")
+    logging.getLogger("backend").info("Data: Oracle database, as set in backend/.env")
     yield
     db.close_pool()
 

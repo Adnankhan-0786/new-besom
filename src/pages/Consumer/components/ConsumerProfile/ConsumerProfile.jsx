@@ -4,7 +4,7 @@ import { HIERARCHY_COLORS } from '@/config/chartColors.js'
 import { formatDate } from '@/utils/format.js'
 import './ConsumerProfile.css'
 
-// "SAMPLE CONSUMER" -> "SC"
+// "RAMESH KUMAR" -> "RK"
 const initials = (name) => (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
 // A number with a copy button.
@@ -26,7 +26,7 @@ function IdChip({ label, value, icon }) {
 
 // Who the consumer is and where the meter sits: the columns of KR_CONSUMER_MTR_MASTER.
 // Left, an ID card in gradient; right, the meter's place in the network.
-export default function ConsumerProfile({ profile: p, sample, from, to, meters }) {
+export default function ConsumerProfile({ profile: p, from, to, meters }) {
   const trail = [
     { key: 'circle', label: 'Circle', value: p.circle, icon: 'areaCircle' },
     { key: 'division', label: 'Division', value: p.division, icon: 'officeDivision' },
@@ -39,7 +39,7 @@ export default function ConsumerProfile({ profile: p, sample, from, to, meters }
         <div className="cp-head">
           <span className="cp-mono" aria-hidden="true">{mono || ICONS.consumers}</span>
           <div className="cp-who">
-            <p className="cp-kicker">Consumer{sample && <span className="cp-tag">Sample</span>}</p>
+            <p className="cp-kicker">Consumer</p>
             <h2 className="cp-name">{p.name || 'Name not recorded'}</h2>
           </div>
         </div>
