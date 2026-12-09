@@ -28,3 +28,11 @@
 .chart-empty { margin: 12px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--surface-2, #f4f7fb); color: var(--ink-2, #4a5d73); font-size: 13.5px; line-height: 1.5; }
 .chart-big { margin: 18px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -.02em; color: var(--ink, #10243b); display: flex; align-items: baseline; gap: 8px; }
 .chart-big small { font-size: 13px; font-weight: 600; color: var(--ink-2, #4a5d73); }
+.chart-wait { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 240px; margin: 0; color: var(--soft, #6a7d93); font-weight: 600; }
+.chart-wait i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--card-edge, #dfe6ef); border-top-color: var(--focus, #2f74e8); animation: chart-spin .8s linear infinite; }
+@keyframes chart-spin { to { transform: rotate(360deg); } }
+/* Meter installation: how many consumers have a meter */
+.inst-cover { margin: 4px 0 14px; font-size: 13px; color: var(--soft, #6a7d93); }
+.inst-cover b { color: var(--ink, #10243b); font-weight: 700; }
+.inst-cover i { display: block; height: 8px; margin-top: 8px; border-radius: 99px; background: #e6ecf4; overflow: hidden; }
+.inst-cover i::before { content: ''; display: block; width: var(--w); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #12a88c, #0f9d58); }

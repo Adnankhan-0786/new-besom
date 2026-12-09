@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/start.mjs",
+    "sample": "node scripts/sample.mjs",
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir .ssr && node scripts/prerender.mjs",
     "preview": "vite preview"

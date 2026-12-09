@@ -1,7 +1,7 @@
 """Home page:
 GET /api/home/network     Datvis KPI counts (KR_ACT_ADMIN_HIR), consumers and meters, DISCOM / zone rows
 GET /api/home/growth      smart meters installed per month (installation date), last 12 months, and the target
-GET /api/home/reporting   meters that sent a load profile, per day, and in all, for the last few days (default 14 up to yesterday)
+GET /api/home/reporting   meters that sent a load profile, per day, for the last few days (default 7 up to yesterday)
 GET /api/home/active      active members: consumers whose meter sent a load profile on one day (default yesterday)
 """
 from datetime import date, timedelta
@@ -32,7 +32,7 @@ def growth():
 
 @router.get("/reporting")
 def reporting(
-    days: int = Query(14, ge=2, le=31, description="How many days"),
+    days: int = Query(7, ge=2, le=31, description="How many days"),
     end: date | None = Query(None, description="Last day, YYYY-MM-DD (default yesterday)"),
 ):
     end = end or date.today() - timedelta(days=1)

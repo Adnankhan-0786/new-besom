@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { scrollToResult } from '@/utils/scrollToResult.js'
+import Skeleton from '@/components/Skeleton/Skeleton.jsx'
 import { getDemandAnalysis, getHierarchy } from '@/api/area.js'
 import { APP_NAME } from '@/config/app.js'
 import { DEMAND_COLORS, STATUS_COLORS } from '@/config/chartColors.js'
@@ -61,7 +62,7 @@ export default function DemandPage() {
         artData={artData} hierarchy={hierarchy} busy={busy} onAnalyse={analyse} />
 
       <div ref={resultBox} className="ar-anchor" />
-      {!data && busy && <p className="ar-wait" role="status"><i aria-hidden="true" />Reading meter demand…</p>}
+      {!data && busy && <Skeleton label="Reading meter demand…" />}
       {notice && !busy && <Notice key={run} notice={notice} />}
       {data && <Result key={run} data={data} busy={busy} />}
     </div>

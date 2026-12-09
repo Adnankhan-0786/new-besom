@@ -18,7 +18,7 @@ const arc = (a0, a1) => {
 }
 // the areas inside one circle get steps of its colour, so they stay apart but still belong to it
 const STEPS = [0, 30, -22, 50, -38, 64, 14, -10]
-const LIST_ROWS = 8 // rows in the list under the donut before "Show all"
+const LIST_ROWS = 4 // rows in the list under the donut before "Show all" (few, so the card fits the first screen)
 const shade = (c, i) => { const s = STEPS[i % STEPS.length]; return s === 0 ? c : s > 0 ? `color-mix(in srgb, ${c} ${100 - s}%, #fff)` : `color-mix(in srgb, ${c} ${100 + s}%, #000)` }
 
 export default function AreaDrill({ tree, levels, className = '' }) {

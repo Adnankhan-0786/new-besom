@@ -50,9 +50,10 @@
 
 /* horizontal bars */
 .bar-list { display: grid; gap: 10px; padding-top: 2px; }
-.bar-row { display: grid; grid-template-columns: minmax(84px, 30%) 1fr; align-items: center; gap: 12px; margin: 0 -8px; padding: 3px 8px; border-radius: 8px; transition: background .15s; cursor: default; }
+.bar-row { display: grid; grid-template-columns: minmax(96px, 40%) 1fr; align-items: center; gap: 12px; margin: 0 -8px; padding: 3px 8px; border-radius: 8px; transition: background .15s; cursor: default; }
 .bar-row:focus { outline: 0; } .bar-row:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
-.bar-label { font-size: 13.5px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .15s; }
+/* long names (subdivisions, zones) wrap onto a second line instead of being cut */
+.bar-label { font-size: 13.5px; line-height: 1.25; color: var(--soft); overflow-wrap: anywhere; transition: color .15s; }
 .bar-track { position: relative; height: 18px; margin-right: 58px; }
 .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; transform-origin: left; animation: grow-x .8s cubic-bezier(.2,.8,.2,1) both; transition: width .5s cubic-bezier(.2,.8,.2,1), top .15s, bottom .15s, box-shadow .15s; }
 .bar-value { position: absolute; top: 50%; transform: translate(8px, -50%); font-size: 13px; font-weight: 650; white-space: nowrap; transition: left .5s cubic-bezier(.2,.8,.2,1), font-size .15s; }

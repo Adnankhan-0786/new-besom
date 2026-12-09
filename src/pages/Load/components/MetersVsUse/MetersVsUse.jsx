@@ -10,7 +10,7 @@ import './MetersVsUse.css'
 // and one sentence on top says what the chart shows.
 // groups: [{ name, color, meters, cons }]; level: 'Circle' | 'Division' | 'Subdivision'
 const pc = (n) => `${Math.abs(n).toFixed(0)}%`
-const SHOW = 5 // rows per group before "Show all" (the biggest differences come first)
+const SHOW = 2 // rows per group before "Show all" (the biggest differences come first; few, so the card fits the first screen)
 
 export default function MetersVsUse({ groups, level, className = '' }) {
   const [all, setAll] = useState(false)

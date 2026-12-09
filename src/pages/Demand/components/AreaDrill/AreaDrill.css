@@ -7,7 +7,7 @@
 .ad-back:hover { background: #f2f6fb; }
 
 .ad { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.ad-donut { width: min(220px, 100%); height: auto; overflow: visible; }
+.ad-donut { width: min(170px, 100%); height: auto; overflow: visible; }
 .ad-slice { fill: var(--c); stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; transition: opacity .2s, transform .2s; transform-origin: 0 0;
   animation: ad-in .6s calc(var(--i) * 50ms) cubic-bezier(.2,.8,.2,1) backwards; }
 .ad-slice.can { cursor: pointer; }
@@ -26,7 +26,7 @@
 .ad-list button:hover { background: #f2f6fb; }
 .ad-list button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .ad-list i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
-.ad-list span { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-list span { font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; } /* long names wrap, never cut */
 .ad-list b { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ad-list em { font-style: normal; font-size: 12px; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
 .ad-go { width: 14px; height: 14px; fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

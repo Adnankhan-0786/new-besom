@@ -1,7 +1,7 @@
 .mv { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 
 /* one-line answer on top */
-.mv-lead { display: grid; gap: 4px; margin: -2px 0 12px; padding: 10px 12px; border-radius: 10px; background: #f6f8fb; border: 1px solid var(--card-edge); font-size: 13px; color: var(--soft); }
+.mv-lead { display: grid; gap: 4px; margin: -2px 0 8px; padding: 8px 12px; border-radius: 10px; background: #f6f8fb; border: 1px solid var(--card-edge); font-size: 13px; color: var(--soft); }
 .mv-lead span { padding-left: 12px; border-left: 3px solid var(--tone); }
 .mv-lead .up { --tone: var(--up); }
 .mv-lead .down { --tone: var(--down); }
@@ -21,11 +21,11 @@
 .mv-group span { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11.5px; letter-spacing: 0; color: #fff; background: var(--tone); }
 .mv-group::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--tone) 30%, #fff); }
 
-.mv-row { padding: 6px 8px; border-radius: 10px; transition: background .15s; outline: none; animation: cb-in .5s calc(150ms + var(--i) * 40ms) cubic-bezier(.2,.8,.2,1) backwards; }
+.mv-row { padding: 4px 8px; border-radius: 10px; transition: background .15s; outline: none; animation: cb-in .5s calc(150ms + var(--i) * 40ms) cubic-bezier(.2,.8,.2,1) backwards; }
 .mv-row:hover, .mv-row:focus-visible { background: #f2f6fb; }
 .mv-row:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
-.mv-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
-.mv-name span { overflow: hidden; text-overflow: ellipsis; }
+.mv-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.25; }
+.mv-name span { min-width: 0; overflow-wrap: anywhere; }
 .mv-name i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 
 .mv-side { display: flex; align-items: center; gap: 6px; min-width: 0; height: 22px; }
@@ -44,7 +44,7 @@
 .mv-row.down .mv-end em { background: var(--down); }
 .mv-end small { font-size: 11px; color: var(--soft); }
 
-.mv-foot { margin-top: auto; padding: 10px 8px 0; font-size: 12px; line-height: 1.5; color: var(--soft); border-top: 1px dashed var(--card-edge); }
+.mv-foot { margin-top: auto; padding: 8px 8px 0; font-size: 12px; line-height: 1.5; color: var(--soft); border-top: 1px dashed var(--card-edge); }
 .mv-foot b { color: var(--ink); }
 .mv-foot b.m { color: var(--m); }
 .mv-foot b.c { color: color-mix(in srgb, var(--c) 85%, #000); }

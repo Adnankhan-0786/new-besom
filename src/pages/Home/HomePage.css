@@ -1,4 +1,5 @@
-.nf + .chart-grid { margin-top: 16px; }
+.home-top + .chart-grid { margin-top: 16px; }
 .home-error { padding: 26px 20px; text-align: center; font-size: 15px; border-left: 4px solid var(--fail); }
 .home-error span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--soft); }
 .home-wait { padding: 60px 0; text-align: center; color: var(--soft); font-weight: 600; }
+.home-top { display: flex; flex-direction: column; justify-content: center; } .home-top > .nt { flex: 1; }

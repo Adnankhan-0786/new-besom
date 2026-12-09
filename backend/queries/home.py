@@ -34,6 +34,13 @@ DISCOM_ZONE = """
     GROUP BY DISCOM, ZONE
 """
 
+# Meter installation card: meters (each once) in each circle of the consumer master table.
+METERS_BY_CIRCLE = """
+    SELECT CIRCLE, COUNT(DISTINCT METER_SERIALNO) AS METERS
+    FROM KR_CONSUMER_MTR_MASTER
+    WHERE CIRCLE IS NOT NULL
+    GROUP BY CIRCLE
+"""
 
 # ---------- monthly growth: meters installed, from the installation date in the consumer master table ----------
 # Datvis lists INSTALLATION_DATE for KR_CONSUMER_MTR_MASTER. The table's date columns are read first and the first
@@ -57,18 +64,6 @@ INSTALLED_BY_MONTH = """
     GROUP BY TRUNC({col}, 'MM')
 """
 
-
-# Meters that sent at least one load profile row on any day of a run of days (each meter once).
-METERS_SEEN = """
-    SELECT /*+ PARALLEL*/ COUNT(DISTINCT LP.METERNO) METERS
-    FROM CISADM.MDM_LP LP
-    WHERE (LP.DAYPROFILE_DATE BETWEEN :from_short AND :to_short
-        OR LP.DAYPROFILE_DATE BETWEEN :from_full AND :to_full)
-      AND EXISTS (
-          SELECT 1 FROM KR_CONSUMER_MTR_MASTER MST
-          WHERE MST.METER_SERIALNO = LP.METERNO AND MST.CIRCLE IS NOT NULL
-      )
-"""
 
 # Meters that sent a load profile, per day, for a run of days: how many of the master table's meters have
 # at least one MDM_LP row that day. DAYPROFILE_DATE can be stored with the year as 0026 or 2026, so the day

@@ -169,39 +169,39 @@ const smooth = (p) => p.map(([x, y], i) => {
   return `C${x1 + (x - x0) / 6} ${y1 + (y - y0) / 6} ${x - (x3 - x1) / 6} ${y - (y3 - y1) / 6} ${x} ${y}`
 }).join('')
 
-// Demand, from the database: meters over contract demand in all circles, on the 7 latest days with readings.
-// The scale leaves room below the lowest day (one and a half times the spread), so a small change looks small
-// and a big one big. Only the highest and the latest day are written (each day's figure is on hover);
-// the dashed line is the average and days above it are warm.
+// Demand, from the database: meters over contract demand in all circles on the 7 latest days with readings,
+// one bubble per day on a line, like the days of a calendar. The higher and bigger the bubble, the more meters;
+// days above the 7-day average (dashed line) are in the warm colour. The latest and the highest day are written;
+// every day's figure is on hover.
 function DemandTrend({ data }) {
   const vals = data.days.map((d) => d.total)
   const avg = vals.reduce((t, v) => t + v, 0) / vals.length
   const max = Math.max(...vals), min = Math.min(...vals)
   const spread = Math.max(max - min, max * 0.05)
   const lo = Math.max(0, min - spread * 1.5), hi = max + spread * 0.1
-  const y = (v) => 100 - ((v - lo) / (hi - lo)) * 70
-  const step = 396 / (vals.length - 1)
-  const pts = vals.map((v, i) => [18 + i * step, Math.round(y(v) * 10) / 10])
-  const line = smooth(pts)
+  const y = (v) => 96 - ((v - lo) / (hi - lo)) * 56
+  const r = (v) => 6 + ((v - min) / (spread || 1)) * 7 // 6 to 13
+  const step = 380 / (vals.length - 1)
+  const pts = vals.map((v, i) => [26 + i * step, Math.round(y(v) * 10) / 10])
   const last = data.days.at(-1)
   const peak = vals.indexOf(max)
   const ya = y(avg)
   return (
-    <svg className="as-art data" viewBox="0 0 432 128" role="img" aria-label={`Meters over contract demand, ${vals.length} days up to ${dayLong(last.date)}: ${vals.map(formatNumber).join(', ')}. Average ${formatNumber(Math.round(avg))}.`}>
-      <defs><linearGradient id="as-dmd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5a7fb0" stopOpacity=".2" /><stop offset="1" stopColor="#5a7fb0" stopOpacity="0" /></linearGradient></defs>
+    <svg className="as-art data bubbles" viewBox="0 0 432 128" role="img" aria-label={`Meters over contract demand, ${vals.length} days up to ${dayLong(last.date)}: ${vals.map(formatNumber).join(', ')}. Average ${formatNumber(Math.round(avg))}.`}>
       <text x="0" y="11" className="as-art-cap">Meters over demand · {vals.length} days</text>
       <text x="432" y="11" textAnchor="end" className="as-art-t">- - avg {formatNumber(Math.round(avg))}</text>
-      <path d={`${line}L${pts.at(-1)[0]} 100L${pts[0][0]} 100Z`} fill="url(#as-dmd)" className="as-art-fill" />
-      <path d="M0 100H432" className="as-art-base" />
       <path d={`M0 ${ya}H432`} className="as-art-limit" />
-      <path d={line} className="as-art-line" />
-      {pts.map(([px, py], i) => (
-        <g key={data.days[i].date} className="as-art-pt" style={{ '--i': i }}>
-          <circle cx={px} cy={py} r={i === pts.length - 1 ? 4.5 : 3.5} className={vals[i] > avg ? 'hot' : ''}><title>{`${dayLong(data.days[i].date)}: ${formatNumber(vals[i])} meters`}</title></circle>
-          {(i === pts.length - 1 || i === peak) && <text x={px} y={py - 8} textAnchor={i === pts.length - 1 ? 'end' : 'middle'} dx={i === pts.length - 1 ? 6 : 0} className={`as-art-num ${vals[i] > avg ? 'hot' : ''}`}>{formatNumber(vals[i])}</text>}
-          {(i === 0 || i === pts.length - 1) && <text x={px} y="122" textAnchor={i ? 'end' : 'start'} dx={i ? 6 : -6} className={`as-art-day ${i ? 'now' : ''}`}>{dayShort(data.days[i].date)}</text>}
-        </g>
-      ))}
+      <path d={smooth(pts)} className="as-art-line thin" />
+      {pts.map(([px, py], i) => {
+        const hot = vals[i] > avg, now = i === pts.length - 1
+        return (
+          <g key={data.days[i].date} className="as-art-pt" style={{ '--i': i }}>
+            <circle cx={px} cy={py} r={r(vals[i])} className={`bub ${hot ? 'hot' : ''} ${now ? 'now' : ''}`}><title>{`${dayLong(data.days[i].date)}: ${formatNumber(vals[i])} meters`}</title></circle>
+            {(now || i === peak) && <text x={px} y={py - r(vals[i]) - 5} textAnchor={now ? 'end' : 'middle'} dx={now ? 10 : 0} className={`as-art-num ${hot ? 'hot' : ''}`}>{formatNumber(vals[i])}</text>}
+            <text x={px} y="122" textAnchor="middle" className={`as-art-day ${now ? 'now' : ''}`}>{dayShort(data.days[i].date)}</text>
+          </g>
+        )
+      })}
     </svg>
   )
 }

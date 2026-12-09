@@ -65,7 +65,7 @@
 .cp-chip-ic svg { width: 17px; height: 17px; }
 .cp-chip-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cp-chip-text small { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .7); }
-.cp-chip-text b { font-family: ui-monospace, Consolas, monospace; font-size: 15px; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-chip-text b { font-family: ui-monospace, Consolas, monospace; font-size: 15px; letter-spacing: .04em; overflow-wrap: anywhere; }
 .cp-copy { flex-shrink: 0; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: rgb(255 255 255 / .75); }
 .cp-copy:hover, .cp-copy:focus-visible { background: rgb(255 255 255 / .2); color: #fff; }
 

@@ -187,3 +187,9 @@
 .as-art-num { font-size: 10.5px; font-weight: 700; fill: #3f5d82; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; animation: as-show-late 10s ease-out infinite; }
 .as-art-num.hot { fill: var(--art-hot); }
 .as-art-base { stroke: #c9d4e2; stroke-width: 1; }
+/* Demand: one bubble per day on the line */
+.as-art.bubbles .as-art-line.thin { stroke-width: 1.6; opacity: .55; }
+.as-art.bubbles .bub { fill: #dce7f5; stroke: var(--art-blue); stroke-width: 1.6; }
+.as-art.bubbles .bub.hot { fill: #f3d6cd; stroke: var(--art-hot); }
+.as-art.bubbles .bub.now { stroke-width: 2.6; }
+.as-art.bubbles .as-art-day { font-size: 9.5px; letter-spacing: .02em; }

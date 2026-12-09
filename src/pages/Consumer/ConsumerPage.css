@@ -36,3 +36,6 @@
 
 .cr-missing { padding: 26px 20px; text-align: center; font-size: 15px; border-left: 4px solid var(--fail); animation: cr-open .5s cubic-bezier(.2,.8,.2,1) backwards; }
 .cr-missing span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--soft); }
+
+/* the first row of charts after Analyse: as tall as the room left on the screen (set in scrollToResult) */
+.cr-grid > .fit { min-height: var(--fit); zoom: var(--zoom, 1); }

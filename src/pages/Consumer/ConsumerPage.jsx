@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { scrollToResult } from '@/utils/scrollToResult.js'
+import Skeleton from '@/components/Skeleton/Skeleton.jsx'
 import { getConsumerAnalysis } from '@/api/consumer.js'
 import { APP_NAME } from '@/config/app.js'
 import { STATUS_COLORS } from '@/config/chartColors.js'
@@ -58,7 +59,7 @@ export default function ConsumerPage() {
       <ConsumerSearch busy={busy} onAnalyse={analyse} network={network} />
 
       <div ref={resultBox} className="cr-anchor" />
-      {!data && busy && <p className="cr-wait" role="status"><i aria-hidden="true" />Reading meter events…</p>}
+      {!data && busy && <Skeleton label="Reading meter events…" kpis={6} profile />}
       {notice && !busy && <Notice key={run} notice={notice} />}
       {data && (
         <div key={run} className={`cr ${busy ? 'busy' : ''}`} aria-busy={busy}>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { scrollToResult } from '@/utils/scrollToResult.js'
+import Skeleton from '@/components/Skeleton/Skeleton.jsx'
 import { getHierarchy, getLoadAnalysis } from '@/api/area.js'
 import { APP_NAME } from '@/config/app.js'
 import { LOAD_COLORS, STATUS_COLORS } from '@/config/chartColors.js'
@@ -68,7 +69,7 @@ export default function LoadPage() {
         artData={artData} hierarchy={hierarchy} busy={busy} onAnalyse={analyse} />
 
       <div ref={resultBox} className="ar-anchor" />
-      {!data && busy && <p className="ar-wait" role="status"><i aria-hidden="true" />Reading load data…</p>}
+      {!data && busy && <Skeleton label="Reading load data…" />}
       {notice && !busy && <Notice key={run} notice={notice} />}
       {data && <Result key={run} data={data} busy={busy} />}
     </div>
@@ -95,10 +96,7 @@ function Result({ data, busy }) {
       ]} />
       <div className="ar-grid">
         {share && <MetersVsUse className="wide" groups={data.groups} level={data.groupBy.name} />}
-        {rows.length > 1 && <ChartCard className={share ? '' : 'full'} icon="power" title="Biggest consumers" subtitle={`Top ${Math.min(12, rows.length)} subdivisions by total consumption`}
-          table={{ columns: ['Subdivision', 'Circle', 'Consumers', 'Consumption'], rows: rows.slice(0, 12).map((r) => [r.subdivision, r.circle, formatNumber(r.meters), formatNumber(Math.round(r.cons))]) }}>
-          <BarList slim format={formatCompact} rows={rows.slice(0, 12).map((r) => ({ label: r.subdivision, value: r.cons, color: r.color, note: `${r.circle} · ${formatNumber(r.meters)} consumers` }))} />
-        </ChartCard>}
+        {rows.length > 1 && <Biggest className={share ? '' : 'full'} rows={rows} />}
         {many && <AvgSplit className="full" rows={rows} avg={s.avg} />}
         <AreaTable className="full" title="Load records" subtitle={`One row per subdivision, ${longDay(data.date)}`} sortKey="cons" rows={rows}
           columns={[
@@ -114,6 +112,22 @@ function Result({ data, busy }) {
           ]} />
       </div>
     </div>
+  )
+}
+
+const TOP = 12 // subdivisions in the chart at most
+const FIRST = 6 // shown before "Show all", so the card fits the first screen
+
+// The subdivisions with the most consumption: the first few, then all twelve on "Show all".
+function Biggest({ rows, className }) {
+  const [all, setAll] = useState(false)
+  const top = rows.slice(0, TOP)
+  return (
+    <ChartCard className={className} icon="power" title="Biggest consumers" subtitle={`Top ${top.length} subdivisions by total consumption`}
+      table={{ columns: ['Subdivision', 'Circle', 'Consumers', 'Consumption'], rows: top.map((r) => [r.subdivision, r.circle, formatNumber(r.meters), formatNumber(Math.round(r.cons))]) }}>
+      <BarList slim format={formatCompact} max={top[0].cons} rows={(all ? top : top.slice(0, FIRST)).map((r) => ({ label: r.subdivision, value: r.cons, color: r.color, note: `${r.circle} · ${formatNumber(r.meters)} consumers` }))} />
+      {top.length > FIRST && <button type="button" className="ghost-btn show-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${top.length}`}</button>}
+    </ChartCard>
   )
 }
 

@@ -2,7 +2,7 @@
 // DISCOM, Zone, Circle, Section, total consumers and meters come from the database, with the Datvis queries
 // (backend/queries/home.py, table KR_ACT_ADMIN_HIR): GET /api/home/network
 // Monthly growth and meter installation: GET /api/home/growth (installation date in KR_CONSUMER_MTR_MASTER).
-import { call } from '@/api/area.js'
+import { call, kept } from '@/api/area.js'
 import { DISCOM_COLORS } from '@/config/chartColors.js'
 
 // The DISCOM's own name when the table writes it differently ("BESCOM LTD", "bescom") so it keeps its colour.
@@ -11,9 +11,10 @@ const discomName = (v) => {
   return Object.keys(DISCOM_COLORS).find((k) => up.includes(k)) || String(v ?? 'Other')
 }
 
-let network = null // one request for both the KPIs and the charts
+const HOUR = 3600e3
+// One request for both the KPIs and the charts, kept in the browser for an hour (the server keeps it 6 hours).
 function getNetwork() {
-  network ||= call('/api/home/network').then((body) => {
+  return kept('/api/home/network', HOUR).then((body) => {
     const byDiscom = new Map()
     const zones = []
     for (const r of body.rows) {
@@ -29,11 +30,11 @@ function getNetwork() {
     }
     return {
       totals: body.totals,
+      circles: body.circles || [],
       network: [...byDiscom.values()].map((d) => ({ ...d, zones: d.zones.size })).sort((a, b) => b.sections - a.sections),
       zones,
     }
-  }).catch((e) => { network = null; throw e })
-  return network
+  })
 }
 
 export async function getHomeKpis() {
@@ -48,21 +49,39 @@ export async function getHomeKpis() {
   ]
 }
 
-// Monthly growth: smart meters installed per month, from the installation date in KR_CONSUMER_MTR_MASTER
-// (GET /api/home/growth). Meter installation: all meters in that table against METER_TARGET from backend/.env.
-// If the growth request fails, the other charts still show and these two say why.
+// The four Home charts. Growth and installation figures come from GET /api/home/growth (a light request):
+// meters installed per month if the consumer master table has an installation date, and METER_TARGET from
+// backend/.env. If that request fails, the other charts still show.
 export async function getHomeCharts() {
-  const [{ network: net, zones, totals }, g] = await Promise.all([
+  const [{ network: net, zones, totals, circles }, g] = await Promise.all([
     getNetwork(),
-    call('/api/home/growth').catch((e) => ({ error: e.message })),
+    kept('/api/home/growth', HOUR).catch((e) => ({ error: e.message })),
   ])
-  const growth = g.months?.length ? monthlySeries(g.months) : null
   return {
     network: net,
     zones,
-    growth,
-    growthNote: g.error || (g.column === null ? 'The consumer master table has no installation date column, so the monthly growth cannot be worked out.' : null),
-    installation: { installed: totals.meters, target: g.target ?? null },
+    growth: g.months?.length ? { kind: 'monthly', series: monthlySeries(g.months) } : null,
+    installation: { installed: totals.meters, consumers: totals.consumers, circles, target: g.target ?? null },
+  }
+}
+
+// Used by the growth card when there are no monthly figures: meters that sent readings (load profile) on each
+// of the last 7 days, from GET /api/home/reporting (kept on the server for 3 hours, so the big table is read
+// rarely). The latest days not loaded yet (0 meters) are left out.
+// -> { kind: 'daily', series: [{ date, value, added, growth }] }
+export async function getDailyReporting() {
+  const { days } = await kept('/api/home/reporting?days=7', HOUR)
+  let end = days.length
+  while (end > 0 && !days[end - 1].meters) end--
+  const shown = days.slice(0, end)
+  if (!shown.length) throw new Error('No meter readings in the database for the last 7 days.')
+  return {
+    kind: 'daily',
+    series: shown.map((d, i) => {
+      const [y, m, dd] = d.date.split('-').map(Number)
+      const prev = shown[i - 1]?.meters
+      return { date: new Date(y, m - 1, dd), value: d.meters, added: prev == null ? null : d.meters - prev, growth: prev ? ((d.meters - prev) / prev) * 100 : null }
+    }),
   }
 }
 

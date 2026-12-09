@@ -33,3 +33,6 @@
 .ar-notice { padding: 26px 20px; text-align: center; font-size: 15px; border-left: 4px solid var(--tone, var(--fail)); animation: ar-open .5s cubic-bezier(.2,.8,.2,1) backwards; }
 .ar-notice.good { --tone: var(--ok); }
 .ar-notice span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--soft); }
+
+/* the first row of charts after Analyse: as tall as the room left on the screen (set in scrollToResult) */
+.ar-grid > .fit { min-height: var(--fit); zoom: var(--zoom, 1); }

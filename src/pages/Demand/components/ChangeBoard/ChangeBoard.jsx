@@ -5,7 +5,7 @@ import { useElementWidth } from '@/hooks/useElementWidth.js'
 import { formatNumber } from '@/utils/format.js'
 import './ChangeBoard.css'
 
-const PAGE = 8
+const PAGE = 4
 const day = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 const changeText = (s) => (s.prev === 0 && s.cnt > 0 ? 'New' : s.cnt === 0 ? 'Cleared' : s.change > 0 ? `+${s.change}` : s.change < 0 ? `−${-s.change}` : 'Same')
 const tone = (s) => (s.change > 0 ? 'up-bad' : s.change < 0 ? 'down-good' : 'same')

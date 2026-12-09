@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { DISCOM_COLORS, STATUS_COLORS, ACCENT } from '@/config/chartColors.js'
+import { useEffect, useState } from 'react'
+import { DISCOM_COLORS, STATUS_COLORS, ACCENT, AREA_COLORS, AREA_OTHER } from '@/config/chartColors.js'
+import { getDailyReporting } from '@/api/dashboard.js'
 import { formatNumber, formatPercent } from '@/utils/format.js'
 import ChartCard from '@/components/charts/ChartCard.jsx'
 import BarList from '@/components/charts/BarList.jsx'
@@ -17,7 +18,7 @@ const pct = (v) => (v == null ? '—' : `${v.toFixed(1)}%`)
 
 // The four chart cards of the Home page.
 export default function HomeCharts({ charts, discomLevel, setDiscomLevel, zoneLevel, setZoneLevel }) {
-  const { growth, growthNote, network, zones, installation: inst } = charts
+  const { growth, network, zones, installation: inst } = charts
 
   // Zone chart filter: null = all DISCOMs. Also set by clicking a DISCOM in the donut list.
   const [pick, setPick] = useState(null)
@@ -65,7 +66,7 @@ export default function HomeCharts({ charts, discomLevel, setDiscomLevel, zoneLe
             format={formatNumber} slim={!pick} />
         </ChartCard>
 
-        <GrowthCard growth={growth} note={growthNote} />
+        <GrowthCard monthly={growth} installed={inst.installed} />
         <InstallCard inst={inst} />
 
       </div>
@@ -80,44 +81,101 @@ function niceStep(range) {
   return [1, 2, 5, 10].map((k) => k * mag).find((v) => v >= raw)
 }
 
-// Smart meters installed, total at each month end, from the installation date in the database.
-function GrowthCard({ growth, note }) {
-  if (!growth) {
+const dayMonth = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+const dayLong = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'long' })
+
+// Smart meters installed, total at each month end (from the installation date). When the database has no
+// installation date, the card shows instead how many meters sent readings on each of the last 7 days.
+function GrowthCard({ monthly, installed }) {
+  const [daily, setDaily] = useState(null)
+  const [error, setError] = useState(null)
+  useEffect(() => {
+    if (monthly) return
+    let live = true
+    getDailyReporting().then((d) => live && setDaily(d)).catch((e) => live && setError(e.message))
+    return () => { live = false }
+  }, [monthly])
+
+  const data = monthly || daily
+  const isDaily = !monthly
+  const title = isDaily ? 'Meters sending data' : 'Monthly growth trend'
+  const subtitle = isDaily ? 'Smart meters that sent their readings each day, last 7 days' : 'Smart meters installed, total at month end'
+  if (!data) {
     return (
-      <ChartCard className="wide trend-card" icon="trend" title="Monthly growth trend" subtitle="Smart meters installed, total at month end">
-        <p className="chart-empty">{note || 'No installation dates in the database for the last 12 months.'}</p>
+      <ChartCard className="wide trend-card" icon="trend" title={title} subtitle={subtitle}>
+        {error ? <p className="chart-empty">{error}</p> : <p className="chart-wait" role="status"><i aria-hidden="true" />Reading meter data…</p>}
       </ChartCard>
     )
   }
-  const last = growth.at(-1), first = growth[0]
-  const rates = growth.map((g) => g.growth).filter((v) => v != null)
+  const series = data.series
+  const last = series.at(-1), first = series[0]
+  const rates = series.map((g) => g.growth).filter((v) => v != null)
   const avgGrowth = rates.length ? rates.reduce((t, v) => t + v, 0) / rates.length : null
-  const step = niceStep(last.value - first.value)
+  const avgDay = series.reduce((t, g) => t + g.value, 0) / series.length
+  const step = niceStep(Math.max(...series.map((g) => g.value)) - Math.min(...series.map((g) => g.value)))
+  const label = isDaily ? dayMonth : month
+  const signed = (v) => `${v >= 0 ? '+' : '−'}${meters(Math.abs(v))}`
+  const share = installed ? (last.value / installed) * 100 : null
   return (
-    <ChartCard className="wide trend-card" icon="trend" title="Monthly growth trend" subtitle="Smart meters installed, total at month end"
-      badge={avgGrowth == null ? undefined : `▲ ${avgGrowth.toFixed(1)}% avg / month`}
-      table={{ columns: ['Month', 'Total installed', 'Added', 'Growth'], rows: growth.map((g) => [monthYear(g.date), formatNumber(g.value), g.added == null ? '—' : formatNumber(g.added), pct(g.growth)]) }}>
+    <ChartCard className="wide trend-card" icon="trend" title={title} subtitle={subtitle}
+      badge={isDaily ? (share == null ? undefined : `${share.toFixed(1)}% of meters on ${dayMonth(last.date)}`) : (avgGrowth == null ? undefined : `▲ ${avgGrowth.toFixed(1)}% avg / month`)}
+      table={{ columns: isDaily ? ['Day', 'Meters sending data', 'Change'] : ['Month', 'Total installed', 'Added', 'Growth'],
+        rows: series.map((g) => isDaily
+          ? [dayLong(g.date), formatNumber(g.value), g.added == null ? '—' : signed(g.added)]
+          : [monthYear(g.date), formatNumber(g.value), g.added == null ? '—' : formatNumber(g.added), pct(g.growth)]) }}>
       <dl className="stat-row">
-        <div className="stat"><dt>Installed till date</dt><dd>{meters(last.value)}</dd></div>
-        <div className="stat"><dt>Added in {month(last.date)}</dt><dd>{meters(last.added ?? 0)}{last.growth != null && <small>+{last.growth.toFixed(1)}%</small>}</dd></div>
-        <div className="stat"><dt>Average monthly growth</dt><dd>{pct(avgGrowth)}</dd></div>
+        {isDaily ? (
+          <>
+            <div className="stat"><dt>On {dayMonth(last.date)}</dt><dd>{formatNumber(last.value)}{share != null && <small>{share.toFixed(1)}% of all</small>}</dd></div>
+            <div className="stat"><dt>From the day before</dt><dd>{last.added == null ? '—' : signed(last.added)}</dd></div>
+            <div className="stat"><dt>Average a day</dt><dd>{formatNumber(Math.round(avgDay))}</dd></div>
+          </>
+        ) : (
+          <>
+            <div className="stat"><dt>Installed till date</dt><dd>{meters(last.value)}</dd></div>
+            <div className="stat"><dt>Added in {month(last.date)}</dt><dd>{meters(last.added ?? 0)}{last.growth != null && <small>+{last.growth.toFixed(1)}%</small>}</dd></div>
+            <div className="stat"><dt>Average monthly growth</dt><dd>{pct(avgGrowth)}</dd></div>
+          </>
+        )}
       </dl>
-      <LineChart data={growth} color={ACCENT} label="Total installed" height={240} step={step} markers area
-        format={meters} formatX={month}
-        moreRows={(d) => d.added == null ? [] : [{ value: `+${meters(d.added)}`, label: 'added' }, { value: d.growth == null ? '—' : `+${d.growth.toFixed(1)}%`, label: 'growth' }]} />
-      <p className="chart-foot">Grew from {meters(first.value)} in {monthYear(first.date)} to {meters(last.value)} in {monthYear(last.date)}.</p>
+      <LineChart data={series} color={ACCENT} label={isDaily ? 'Meters sending data' : 'Total installed'} height={240} step={step} markers area
+        format={meters} formatX={label}
+        moreRows={(d) => d.added == null ? [] : [{ value: signed(d.added), label: isDaily ? 'from the day before' : 'added' }]} />
+      <p className="chart-foot">{isDaily
+        ? `${formatNumber(first.value)} meters on ${dayMonth(first.date)}, ${formatNumber(last.value)} on ${dayMonth(last.date)}.`
+        : `Grew from ${meters(first.value)} in ${monthYear(first.date)} to ${meters(last.value)} in ${monthYear(last.date)}.`}</p>
     </ChartCard>
   )
 }
 
-// All meters in the consumer master table against the target (METER_TARGET in backend/.env, not in the database).
+// All meters in the consumer master table. With METER_TARGET in backend/.env: against the target.
+// Without it: the meters per circle (the 5 biggest and the rest), and how many consumers have a meter.
 function InstallCard({ inst }) {
-  const { installed, target } = inst
+  const { installed, consumers, circles = [], target } = inst
   if (!target) {
+    const top = circles.slice(0, 4) // 4 circles and "Other": the card stays within one screen
+    const rest = installed - top.reduce((t, c) => t + c.meters, 0)
+    const parts = [
+      ...top.map((c, i) => ({ label: c.circle, value: c.meters, color: AREA_COLORS[i % AREA_COLORS.length] })),
+      ...(rest > 0 ? [{ label: `Other ${circles.length - top.length} circles`, value: rest, color: AREA_OTHER }] : []),
+    ]
+    const of = (v) => `${((v / installed) * 100).toFixed(1)}%`
+    const cover = consumers ? Math.min((installed / consumers) * 100, 100) : null
     return (
-      <ChartCard title="Meter installation" subtitle="Smart meters in the consumer master table">
-        <p className="chart-big">{formatNumber(installed)}<small>meters installed</small></p>
-        <p className="chart-empty">The installation target is not in the database. Set METER_TARGET in backend/.env to compare against it.</p>
+      <ChartCard title="Meter installation" subtitle="Smart meters in the consumer master table, by circle"
+        table={{ columns: ['Circle', 'Meters', 'Share'], rows: circles.map((c) => [c.circle, formatNumber(c.meters), of(c.meters)]) }}>
+        {cover != null && (
+          <div className="inst-cover">
+            <span><b>{formatNumber(installed)}</b> meters for <b>{formatNumber(consumers)}</b> consumers</span>
+            <i style={{ '--w': `${cover}%` }} />
+          </div>
+        )}
+        {parts.length > 0
+          ? <DonutChart total={installed} size={140} parts={parts}
+              format={(v) => `${formatNumber(v)} · ${of(v)}`} formatCenter={meters}
+              centerValue={meters(installed)} centerLabel="meters"
+              tipRows={(p) => [{ color: p.color, value: formatNumber(p.value), label: 'meters' }, { value: of(p.value), label: 'of all meters' }]} />
+          : <p className="chart-big">{formatNumber(installed)}<small>meters installed</small></p>}
       </ChartCard>
     )
   }

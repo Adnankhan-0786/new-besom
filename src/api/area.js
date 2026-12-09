@@ -13,7 +13,7 @@ const dayBefore = (date) => ymd(new Date(`${date}T00:00:00`).getTime() - DAY)
 // ---------- the Circle / Division / Subdivision lists for the filters ----------
 // -> [{ circle, divisions: [{ division, subdivisions: [] }] }]
 export async function getHierarchy() {
-  const body = await call('/api/hierarchy')
+  const body = await kept('/api/hierarchy', HOURS)
   const tree = new Map()
   for (const r of body.rows) {
     if (!tree.has(r.CIRCLE)) tree.set(r.CIRCLE, new Map())
@@ -83,7 +83,27 @@ export async function rowsFor(kind, filters, date) {
   return { rows: merge(body.rows) }
 }
 
-export async function call(url) {
+// GET a backend URL. The same URL asked for again while it is still on its way (the drawing at the top and an
+// Analyse for the same day) shares the one request, so the server and the database answer it once.
+const inFlight = new Map()
+export function call(url) {
+  if (!inFlight.has(url)) inFlight.set(url, fetchJson(url).finally(() => inFlight.delete(url)))
+  return inFlight.get(url)
+}
+
+// GET for figures that change rarely (the area list, the Home network): the answer is kept in the browser for
+// `ms`, so going back to a page shows it at once without asking the server again. A failed answer is not kept.
+const HOURS = 3 * 3600e3
+const keptAnswers = new Map()
+export function kept(url, ms) {
+  const hit = keptAnswers.get(url)
+  if (hit && Date.now() - hit.at < ms) return hit.answer
+  const answer = call(url).catch((e) => { keptAnswers.delete(url); throw e })
+  keptAnswers.set(url, { at: Date.now(), answer })
+  return answer
+}
+
+async function fetchJson(url) {
   let res
   try { res = await fetch(url) } catch { throw new Error('Could not reach the server. Check that the backend is running.') }
   const body = await res.json().catch(() => null)

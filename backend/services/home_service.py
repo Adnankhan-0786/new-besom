@@ -7,6 +7,7 @@ from ..cache import cached
 from ..queries import home as sql
 
 NETWORK_TTL = 6 * 3600  # the list of areas and meters changes rarely
+REPORTING_TTL = 3 * 3600  # past days do not change; read the big load profile table rarely
 
 
 def _day(d: date) -> dict:
@@ -25,7 +26,10 @@ def network() -> dict:
         rows = [{
             "discom": r["DISCOM"], "zone": r["ZONE"], "circles": int(r["CIRCLES"] or 0), "sections": int(r["SECTIONS"] or 0),
         } for r in db.fetch_all(sql.DISCOM_ZONE, {})]
+        circles = sorted(({"circle": r["CIRCLE"], "meters": int(r["METERS"] or 0)} for r in db.fetch_all(sql.METERS_BY_CIRCLE, {})),
+                         key=lambda c: -c["meters"])
         return {
+            "circles": circles,
             "totals": {
                 "discoms": int(t.get("TOTAL_DISCOMS") or 0),
                 "zones": int(t.get("TOTAL_ZONES") or 0),
@@ -75,7 +79,7 @@ def growth(months: int = 12) -> dict:
 
 
 def reporting(last_day: date, days: int) -> dict:
-    """Meters that sent a load profile on each of `days` days ending on last_day (oldest first); 0 if none."""
+    """Meters that sent a load profile on each of `days` days ending on last_day (oldest first); 0 if none or not loaded yet."""
     first = last_day - timedelta(days=days - 1)
 
     def compute():
@@ -89,12 +93,10 @@ def reporting(last_day: date, days: int) -> dict:
         for r in db.fetch_all(sql.REPORTING_BY_DAY, params):
             d = r["DAY"].date() if isinstance(r["DAY"], datetime) else r["DAY"]
             by_day[d] = int(r["METERS"] or 0)
-        seen = int((db.fetch_all(sql.METERS_SEEN, params) or [{}])[0].get("METERS") or 0)
         return {"days": [{"date": (first + timedelta(days=i)).isoformat(), "meters": by_day.get(first + timedelta(days=i), 0)}
-                         for i in range(days)],
-                "seen": seen}
+                         for i in range(days)]}
 
-    return cached(("home_reporting", last_day, days), compute)
+    return cached(("home_reporting", last_day, days), compute, ttl=REPORTING_TTL)
 
 
 def active(day: date) -> dict:
